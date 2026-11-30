@@ -1,28 +1,43 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[10.5pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage[a4paper,top=20mm,bottom=22mm,left=20mm,right=20mm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{longtable}
 \usepackage{array}
 \usepackage{adjustbox}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{enumitem}
 \usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
-\captionsetup{font=small,labelfont=bf,skip=4pt}
-\setlist{nosep,leftmargin=*}
-\setlength{\parskip}{2pt}
+\captionsetup{font=small,labelfont=bf,labelsep=colon,justification=centering,skip=5pt}
+\captionsetup[table]{position=top,skip=4pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt}{4pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{3pt}
 \setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.15}
-\title{\vspace{-1.2cm}\textbf{Experiments after the Research Plan: A Controlled Benchmark of Colour and Contrast Rendering for Capsule-Endoscopy Lesion Detection}}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize Experiments after the Research Plan}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\title{\vspace{-1.2cm}\textbf{Experiments after the Research Plan}\\[5pt]
+\large A Controlled Benchmark of Colour and Contrast Rendering for Capsule-Endoscopy Lesion Detection}
+\author{}
 \date{}
 \begin{document}
 \maketitle
-\vspace{-1.0cm}
+\thispagestyle{plain}
+\vspace{-0.5cm}
 \textbf{Date:} 2026-11-30
 \par
 \textbf{Scope:} all experiments completed after the Research Plan (RP) was frozen --- six shared renderings, the H\_v2 soft-mask family, two augmented-training baselines, dual detection architectures, test-time input alignment, feasible-region and mask audits, frozen-feature probes, IBD-related subgroups and statistical testing
@@ -32,9 +47,8 @@
 \textbf{Compute:} 2 $\times$ 3 $\times$ RTX 3090 (training), RTX 4060 Ti (evaluation), CPU cluster bootstrap
 \par
 \begin{quote}\small Only measurements reproducible on this dataset under this protocol are reported. Every statement is a controlled-benchmark observation; none is a claim of clinical benefit or methodological superiority.\end{quote}
-\medskip
-\section*{1. Background: the three questions that follow the RP}
-\addcontentsline{toc}{section}{1. Background: the three questions that follow the RP}
+\bigskip\hrule\medskip
+\section{Background: the three questions that follow the RP}
 The RP stage concluded that CCC-style colour correction does not improve lesion contrast, and left a methodological problem: \textbf{earlier comparisons mixed rendering, training and evaluation, so the effect of "rendering itself" could not be separated from "train/deploy mismatch"}. Work after the RP therefore turned rendering into a \textbf{controlled variable}, rebuilt the benchmark on a shared source, and organised the experiments around three questions:
 \par
 \begin{itemize}
@@ -44,20 +58,25 @@ The RP stage concluded that CCC-style colour correction does not improve lesion 
 \end{itemize}
 These map to E1/E2, E3/E4 and E5/E6 in \S{}5.
 \par
-\medskip
-\section*{2. Terminology and the proposed methods}
-\addcontentsline{toc}{section}{2. Terminology and the proposed methods}
-\subsection*{2.1 The six shared renderings (O / S / L / X / H / E)}
+\bigskip\hrule\medskip
+\section{Terminology and the proposed methods}
+\subsection{The six shared renderings (O / S / L / X / H / E)}
 Every condition is a \textbf{deterministic function of the same source frame}, so a "training domain $\times$ test rendering" 6$\times$6 matrix is pixel-aligned.
 \par
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig1_conditions.jpg}
-\caption*{Six renderings and the H\_v2 family}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig1_conditions.jpg}
+\caption{nine conditions on the same frame. The top two rows are the six shared renderings (O/S/L/X/H\_v1/E); the bottom row is the H\_v2 family (H\_v2, H\_v2\_active, H\_v2\_active-nomask). The yellow box marks the lesion and the bottom-right inset is its zoom.}
+\label{fig:1}
 \end{figure}
+\begin{table}[H]
+\centering
+\small
+\caption{The six shared renderings (O / S / L / X / H / E)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llll}
 \toprule
-Symbol & Name & What it does & What it preserves/changes \\
+\textbf{Symbol} & \textbf{Name} & \textbf{What it does} & \textbf{What it preserves/changes} \\
 \midrule
 \textbf{O} & Original & raw frame, no processing & everything unchanged \\
 \textbf{S} & Standard calibrated & RP calibration ($\lambda$=1) & both tone and chroma corrected \\
@@ -68,9 +87,9 @@ Symbol & Name & What it does & What it preserves/changes \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \begin{quote}\small \textbf{Important distinction:} H\_v1 uses jointly interpolated linear control points; H\_v2\_active uses a \textbf{true FLLF} (local Laplacian, N=16, 5 levels, $\beta$=1.0, exact residual reconstruction). They are not two parameter points of the same operator and must not be conflated.  \textbf{Why six conditions:} O is the "uncorrected" deployment reality; S is the RP's recommended correction; L and X split S into orthogonal tone and chroma components so the cross-domain drop can be attributed; H and E represent the two common post-processing families (detail enhancement and strong local contrast). Without this orthogonal set, one cannot tell whether a drop is "the colour changed" or "the structure changed".\end{quote}
-\subsection*{2.2 The H\_v2 family: soft mask and masked release}
+\subsection{The H\_v2 family: soft mask and masked release}
 H\_v2 is the detail-enhancement route introduced after the RP, built from three decisions:
 \par
 \begin{enumerate}
@@ -80,10 +99,14 @@ H\_v2 is the detail-enhancement route introduced after the RP, built from three 
 \end{enumerate}
 Three variants form the ablation:
 \par
+\begin{table}[H]
+\centering
+\small
+\caption{The H\_v2 family: soft mask and masked release}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{ll}
 \toprule
-Name & Meaning \\
+\textbf{Name} & \textbf{Meaning} \\
 \midrule
 \textbf{H\_v2} (mild) & soft mask + release + FLLF, moderate parameters \\
 \textbf{H\_v2\_active} & same route at the \textbf{edge of the feasible region} ($\lambda$=0.85, $\eta$=0.90, $\alpha$\_llf=0.45, $\sigma$\_r=0.12; V\_detail 1.83$\times$, lesion p95 4.87) \\
@@ -91,34 +114,41 @@ Name & Meaning \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\subsection*{2.3 Two augmented-training baselines (the "methods" under test)}
+\end{table}
+\subsection{Two augmented-training baselines (the "methods" under test)}
+\begin{table}[H]
+\centering
+\small
+\caption{Two augmented-training baselines (the "methods" under test)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lll}
 \toprule
-Name & What it does & What it is meant to demonstrate \\
+\textbf{Name} & \textbf{What it does} & \textbf{What it is meant to demonstrate} \\
 \midrule
 \textbf{HSV\_Aug} & random HSV perturbation during training (default colour-augmentation control) & whether conventional colour augmentation can substitute for controlled rendering \\
 \textbf{CalibManifold\_Aug} & per-image sampling of $\lambda$\textasciitilde{}U(0,1), $\eta$\textasciitilde{}U(0.3,1) and a row-normalised 3$\times$3 CCM perturbation ($\sigma$=0.04 diagonal, $\sigma$=0.02 off-diagonal); 12,936 images rendered offline once; val/test fixed to S & whether exposing the model to the \textbf{calibration manifold} makes it rendering-insensitive \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \begin{quote}\small Engineering compromise: manifold augmentation is a static augmented set (one sample per image), not per-epoch resampling; conclusions apply to this implementation only.\end{quote}
-\subsection*{2.4 Evaluation terminology}
+\subsection{Evaluation terminology}
 \begin{itemize}
 \item \textbf{Working point:} conf = 0.24 (as in earlier stages), plus an \textbf{equal-sensitivity} analysis.
 \item \textbf{Normal-frame FP / 723:} false positives on lesion-free frames (723 frames).
 \item \textbf{Retention:} mean off-diagonal AP50 $\div$ own-domain AP50 --- how much performance survives a rendering change.
 \item \textbf{Same-domain negative degradation:} AP50 drop on the training rendering itself; criterion $\leq$ 0.005.
 \end{itemize}
-\medskip
-\section*{3. Data}
-\addcontentsline{toc}{section}{3. Data}
+\bigskip\hrule\medskip
+\section{Data}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Data}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
-Split & Images & Lesion boxes & Normal frames & Imaging clusters \\
+\textbf{Split} & \textbf{Images} & \textbf{Lesion boxes} & \textbf{Normal frames} & \textbf{Imaging clusters} \\
 \midrule
 train & 12,936 & 15,322 & 4,661 & --- \\
 val & 2,773 & 3,751 & 777 & --- \\
@@ -127,19 +157,22 @@ total & 18,481 & 23,033 & 6,161 & 13,408 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \begin{itemize}
 \item \textbf{Leakage control:} splits are made over imaging clusters; no cluster crosses splits; known duplicates (dHash + HSV histogram $\geq$ 0.98) are forced into one cluster.
 \item \textbf{Classes:} 12 lesion classes; four of them are IBD-related (Angiodysplasia, Erosion, Bleeding, Redness = erythema) and are analysed separately (\S{}6.9).
 \item \textbf{Normal frames} are scored separately; per-frame FP is one of the primary usability metrics.
 \end{itemize}
-\medskip
-\section*{4. Models and training budgets}
-\addcontentsline{toc}{section}{4. Models and training budgets}
+\bigskip\hrule\medskip
+\section{Models and training budgets}
+\begin{table}[H]
+\centering
+\small
+\caption{Models and training budgets}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lll}
 \toprule
-Item & YOLOv5s & RT-DETR-L \\
+\textbf{Item} & \textbf{YOLOv5s} & \textbf{RT-DETR-L} \\
 \midrule
 Input & 576$\times$576 & 640$\times$640 \\
 Pretraining & COCO \texttt{yolov5s.pt} & COCO \texttt{rtdetr-l.pt} \\
@@ -152,18 +185,21 @@ Checkpoint & \texttt{last.pt} (EMA) & \texttt{last.pt} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \begin{itemize}
 \item Inference: conf = 0.001, NMS IoU = 0.6, max\_det = 300; thresholds applied offline.
 \item \textbf{Caveat:} the budgets differ (640/50 ep/pretrained vs 576/100 ep), so architecture comparisons are evidence of \emph{feasibility}, not of superiority.
 \end{itemize}
-\medskip
-\section*{5. Experimental protocol (E1--E8)}
-\addcontentsline{toc}{section}{5. Experimental protocol (E1--E8)}
+\bigskip\hrule\medskip
+\section{Experimental protocol (E1--E8)}
+\begin{table}[H]
+\centering
+\small
+\caption{Experimental protocol (E1--E8)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llll}
 \toprule
-ID & Purpose & Design & Main metrics \\
+\textbf{ID} & \textbf{Purpose} & \textbf{Design} & \textbf{Main metrics} \\
 \midrule
 \textbf{E1} & Does rendering change detection (Q1) & 6 conditions trained with 4 seeds each, tested on the same condition & test AP50, FP/723 \\
 \textbf{E2} & Cross-rendering cost (Q2, part 1) & train-domain $\times$ test-rendering 6$\times$6 (4 YOLO domains, 3 RT domains) & diagonal/off-diagonal, retention \\
@@ -176,19 +212,24 @@ ID & Purpose & Design & Main metrics \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\medskip
-\section*{6. Results}
-\addcontentsline{toc}{section}{6. Results}
-\subsection*{6.1 E1: in-domain baseline (YOLOv5s, four seeds)}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig2_main_results.jpg}
-\caption*{Main results}
+\end{table}
+\bigskip\hrule\medskip
+\section{Results}
+\subsection{E1: in-domain baseline (YOLOv5s, four seeds)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig2_main_results.jpg}
+\caption{Main results}
+\label{fig:2}
 \end{figure}
+\begin{table}[H]
+\centering
+\small
+\caption{E1: in-domain baseline (YOLOv5s, four seeds)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrr}
 \toprule
-Condition & Seeds & test AP50 (mean $\pm$ sd) & Normal-frame FP \\
+\textbf{Condition} & \textbf{Seeds} & \textbf{test AP50 (mean $\pm$ sd)} & \textbf{Normal-frame FP} \\
 \midrule
 O & 4 & 0.4801 $\pm$ 0.0036 & 106 \\
 S & 4 & 0.4795 $\pm$ 0.0079 & 96 \\
@@ -204,19 +245,25 @@ CalibManifold\_Aug & 4 & 0.4464 $\pm$ 0.0103 & 107 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Reading:} the six standard conditions span only 0.0036, less than seed noise (S alone has sd 0.0079), and none is significantly better than S after Holm correction. \textbf{With matched rendering, the colour/contrast scheme itself is not a performance lever.}
 \par
 \textbf{RT-DETR-L (in-domain, 3--4 seeds)}
 \par
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig3_rtdetr_results.jpg}
-\caption*{RT-DETR results}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig3_rtdetr_results.jpg}
+\caption{RT-DETR results}
+\label{fig:3}
 \end{figure}
+\begin{table}[H]
+\centering
+\small
+\caption{RT-DETR-L (in-domain, 3--4 seeds)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrr}
 \toprule
-Condition & Seeds & test AP50 & Normal-frame FP \\
+\textbf{Condition} & \textbf{Seeds} & \textbf{test AP50} & \textbf{Normal-frame FP} \\
 \midrule
 O & 4 & 0.6051 $\pm$ 0.0090 & 294 \\
 S & 4 & 0.6127 $\pm$ 0.0110 & 337 \\
@@ -227,20 +274,24 @@ E & 3 & 0.6125 $\pm$ 0.0077 & 304 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 RT is equally stable across the six renderings (sd $\leq$ 0.02) and its AP is \textasciitilde{}0.13 higher, but its fixed-threshold FP is \textasciitilde{}3$\times$ --- a working-point effect, see \S{}6.5.
 \par
-\subsection*{6.2 E2: cross-rendering matrices}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig4_cross_rendering.jpg}
-\caption*{Cross-rendering}
+\subsection{E2: cross-rendering matrices}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig4_cross_rendering.jpg}
+\caption{Cross-rendering}
+\label{fig:4}
 \end{figure}
-\textbf{YOLOv5s (seed 42, baseline)}
-\par
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{YOLOv5s (seed 42, baseline)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrr}
 \toprule
-Train \textbackslash\{\} Test & O & S & L & X & H & E \\
+\textbf{Train \textbackslash\{\} Test} & \textbf{O} & \textbf{S} & \textbf{L} & \textbf{X} & \textbf{H} & \textbf{E} \\
 \midrule
 O & \textbf{0.473} & 0.223 & 0.282 & 0.303 & 0.260 & 0.247 \\
 S & 0.225 & \textbf{0.477} & 0.395 & 0.249 & 0.449 & 0.393 \\
@@ -249,13 +300,15 @@ H\_v2\_active & 0.254 & 0.393 & 0.326 & 0.322 & 0.418 & 0.446 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\textbf{RT-DETR-L (mean of seeds)}
-\par
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{RT-DETR-L (mean of seeds)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrr}
 \toprule
-Train \textbackslash\{\} Test & O & S & L & X & H & E \\
+\textbf{Train \textbackslash\{\} Test} & \textbf{O} & \textbf{S} & \textbf{L} & \textbf{X} & \textbf{H} & \textbf{E} \\
 \midrule
 O & \textbf{0.605} & 0.234 & 0.355 & 0.403 & 0.320 & 0.312 \\
 S & 0.200 & \textbf{0.612} & 0.489 & 0.291 & 0.575 & 0.465 \\
@@ -263,7 +316,7 @@ H & 0.297 & 0.602 & 0.509 & 0.446 & \textbf{0.615} & 0.521 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Patterns:}
 \par
 \begin{enumerate}
@@ -272,11 +325,15 @@ H & 0.297 & 0.602 & 0.509 & 0.446 & \textbf{0.615} & 0.521 \\
 \item \textbf{X (chroma-only) hurts S-trained models most} (0.249 YOLO / 0.291 RT) and H-trained models least (0.446);
 \item E (CLAHE) costs the H model least (0.521 vs 0.615) and the O model most (0.312).
 \end{enumerate}
-\subsection*{6.3 E2 extension: cross-rendering matrices of the augmented models}
+\subsection{E2 extension: cross-rendering matrices of the augmented models}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{E2 extension: cross-rendering matrices of the augmented models}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrrrrr}
 \toprule
-Model & O & S & L & X & H & E & own-domain & off-diagonal mean & retention \\
+\textbf{Model} & \textbf{O} & \textbf{S} & \textbf{L} & \textbf{X} & \textbf{H} & \textbf{E} & \textbf{own-domain} & \textbf{off-diagonal mean} & \textbf{retention} \\
 \midrule
 S (baseline) & 0.225 & \textbf{0.477} & 0.395 & 0.249 & 0.449 & 0.393 & 0.477 & 0.342 & 0.72 \\
 H\_v2 & 0.165 & 0.452 & 0.344 & 0.240 & 0.433 & 0.385 & 0.482 & 0.337 & 0.70 \\
@@ -286,25 +343,31 @@ HSV\_Aug & 0.272 & \textbf{0.443} & 0.335 & 0.335 & 0.435 & 0.348 & 0.443 & 0.34
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \begin{quote}\small Convention: the six columns are AP50 on the six shared renderings; "own-domain" is the model's AP50 on its training rendering (from the main table). H\_v2 / H\_v2\_active are trained on the H\_v2 rendering, which is not among the six columns, so all six of their cells are off-diagonal; S / HSV / CalibManifold are trained on S, and their off-diagonal mean is over the other five columns.\end{quote}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig9_tradeoff.jpg}
-\caption*{In-domain vs cross-domain trade-off}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig9_tradeoff.jpg}
+\caption{In-domain vs cross-domain trade-off}
+\label{fig:5}
 \end{figure}
 \textbf{This is the most useful finding of the round:} the clean S model retains only 72\% across renderings and just 47\% on O; \textbf{CalibManifold\_Aug has an off-diagonal mean of 0.444, essentially equal to its 0.446 in-domain (retention 1.00)}, with O rising from 0.225 to 0.433. The price is $-$0.033 in-domain. HSV gains neither side ($-$0.034 in-domain, retention 0.78).
 \par
-\subsection*{6.4 E3: input-side Lab alignment (no retraining)}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig6_input_alignment.jpg}
-\caption*{Alignment}
+\subsection{E3: input-side Lab alignment (no retraining)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig6_input_alignment.jpg}
+\caption{Alignment}
+\label{fig:6}
 \end{figure}
-\textbf{YOLOv5s (seed 42, baseline $\rightarrow$ aligned)}
-\par
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{YOLOv5s (seed 42, baseline $\rightarrow$ aligned)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrr}
 \toprule
-Train & O & S & L & X & H & E \\
+\textbf{Train} & \textbf{O} & \textbf{S} & \textbf{L} & \textbf{X} & \textbf{H} & \textbf{E} \\
 \midrule
 O & 0.473$\rightarrow$0.472 & 0.223$\rightarrow$\textbf{0.338} & 0.282$\rightarrow$\textbf{0.342} & 0.303$\rightarrow$\textbf{0.450} & 0.260$\rightarrow$\textbf{0.415} & 0.247$\rightarrow$0.259 \\
 S & 0.225$\rightarrow$\textbf{0.355} & 0.477$\rightarrow$0.474 & 0.395$\rightarrow$\textbf{0.451} & 0.249$\rightarrow$\textbf{0.368} & 0.449$\rightarrow$0.455 & 0.393$\rightarrow$\textbf{0.434} \\
@@ -312,13 +375,15 @@ H\_v2 & 0.165$\rightarrow$\textbf{0.388} & 0.452$\rightarrow$0.470 & 0.344$\righ
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\textbf{RT-DETR-L (4-seed mean $\pm$ sd)}
-\par
+\end{table}
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{RT-DETR-L (4-seed mean $\pm$ sd)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrrrr}
 \toprule
-Train & O & S & L & X & H & E \\
+\textbf{Train} & \textbf{O} & \textbf{S} & \textbf{L} & \textbf{X} & \textbf{H} & \textbf{E} \\
 \midrule
 O & 0.605$\pm$0.009 $\rightarrow$ 0.607$\pm$0.010 & 0.234$\pm$0.060 $\rightarrow$ \textbf{0.408$\pm$0.015} & 0.355$\pm$0.051 $\rightarrow$ \textbf{0.410$\pm$0.022} & 0.403$\pm$0.034 $\rightarrow$ \textbf{0.565$\pm$0.012} & 0.320$\pm$0.065 $\rightarrow$ \textbf{0.526$\pm$0.009} & 0.312$\pm$0.048 $\rightarrow$ 0.295$\pm$0.021 \\
 S & 0.200$\pm$0.073 $\rightarrow$ \textbf{0.451$\pm$0.003} & 0.612$\pm$0.012 $\rightarrow$ 0.612$\pm$0.013 & 0.489$\pm$0.021 $\rightarrow$ \textbf{0.570$\pm$0.006} & 0.291$\pm$0.031 $\rightarrow$ \textbf{0.457$\pm$0.021} & 0.575$\pm$0.012 $\rightarrow$ 0.580$\pm$0.009 & 0.465$\pm$0.024 $\rightarrow$ \textbf{0.545$\pm$0.008} \\
@@ -326,7 +391,7 @@ H & 0.297$\pm$0.143 $\rightarrow$ \textbf{0.546$\pm$0.013} & 0.602$\pm$0.019 $\r
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Points:}
 \par
 \begin{itemize}
@@ -335,17 +400,23 @@ H & 0.297$\pm$0.143 $\rightarrow$ \textbf{0.546$\pm$0.013} & 0.602$\pm$0.019 $\r
 \item \textbf{it loses on E/CLAHE} (H|E $-$0.042, O|E $-$0.017) --- it does not repair high-frequency structure;
 \item same-domain criterion ($\leq$0.005 negative degradation) holds: O|O +0.002, S|S 0.000, H|H $-$0.003.
 \end{itemize}
-\subsection*{6.5 E4: equal sensitivity and IUT}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig5_equal_sensitivity.jpg}
-\caption*{Equal sensitivity}
+\subsection{E4: equal sensitivity and IUT}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig5_equal_sensitivity.jpg}
+\caption{Equal sensitivity}
+\label{fig:7}
 \end{figure}
 At conf = 0.24 the two architectures sit at different operating points: YOLOv5s recall = 0.498, RT-DETR recall = 0.781. Locking both at recall = 0.781:
 \par
+\begin{table}[H]
+\centering
+\small
+\caption{E4: equal sensitivity and IUT}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrr}
 \toprule
-Model & $\tau$ & Normal-frame FP \\
+\textbf{Model} & \textbf{$\tau$} & \textbf{Normal-frame FP} \\
 \midrule
 RT S\_s42 & 0.241 & \textbf{322} \\
 RT O\_s42 & 0.219 & 319 \\
@@ -362,15 +433,17 @@ YOLOv5s E & 0.075 & 1,837 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Conclusion:} RT's AP advantage is not "box spam" --- at equal sensitivity it has 4--6$\times$ fewer false positives, while YOLOv5's low FP is bought with low recall. \textbf{Architecture comparisons must fix sensitivity.}
 \par
-\textbf{RP \S{}4-style IUT} (threshold locked on val at S's sensitivity, test-side cluster bootstrap B = 2000):
-\par
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{RP \S{}4-style IUT}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llrrr}
 \toprule
-Condition & $\Delta$sensitivity [95\% CI] & FP ratio [95\% CI] & p\_IUT & Holm \\
+\textbf{Condition} & \textbf{$\Delta$sensitivity [95\% CI]} & \textbf{FP ratio [95\% CI]} & \textbf{p\_IUT} & \textbf{Holm} \\
 \midrule
 H\_v2\_active & $-$0.014 [$-$0.028, $-$0.002] & 1.138 [0.931, 1.441] & 0.915 & 1.000 \\
 nomask & +0.001 [$-$0.014, +0.014] & 1.092 [0.881, 1.353] & 0.815 & 1.000 \\
@@ -385,14 +458,18 @@ O & $-$0.012 [$-$0.024, $-$0.001] & 1.057 [0.798, 1.393] & 0.688 & 1.000 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{No condition passes both "FP-ratio CI upper bound < 1.0" and "sensitivity-difference CI lower bound > $-$0.02".} The closest is X (both criteria just miss); CalibManifold is the only condition significantly worse on the FP side.
 \par
-\subsection*{6.6 Statistical testing ($\Delta$AP50, cluster bootstrap 1000$\times$, Holm)}
+\subsection{Statistical testing ($\Delta$AP50, cluster bootstrap 1000$\times$, Holm)}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Statistical testing ($\Delta$AP50, cluster bootstrap 1000$\times$, Holm)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrlrr}
 \toprule
-Contrast & $\Delta$AP50 (test) & 95\% CI & p & Holm \\
+\textbf{Contrast} & \textbf{$\Delta$AP50 (test)} & \textbf{95\% CI} & \textbf{p} & \textbf{Holm} \\
 \midrule
 H\_v2\_active vs S & $-$0.0045 & [$-$0.0192, +0.0111] & 0.518 & 0.864 \\
 nomask vs S & +0.0108 & [$-$0.0043, +0.0259] & 0.148 & 0.592 \\
@@ -407,18 +484,24 @@ O vs S & +0.0106 & [$-$0.0043, +0.0273] & 0.180 & 0.592 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Only the two negative results survive Holm} (HSV, manifold). H's +0.0196 does not.
 \par
-\subsection*{6.7 E6: feasible region and mask audit}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig8_feasible_region.jpg}
-\caption*{Feasible region}
+\subsection{E6: feasible region and mask audit}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig8_feasible_region.jpg}
+\caption{Feasible region}
+\label{fig:8}
 \end{figure}
+\begin{table}[H]
+\centering
+\small
+\caption{E6: feasible region and mask audit}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrll}
 \toprule
-Quantity & Grid range & Constraint & Feasible \\
+\textbf{Quantity} & \textbf{Grid range} & \textbf{Constraint} & \textbf{Feasible} \\
 \midrule
 median $\Delta$E00 & 0.71 -- 1.57 & $\in$ [1.5, 2.4] & --- \\
 V\_detail ratio & 1.07 -- 1.33 & $\geq$ 1.25 & --- \\
@@ -427,15 +510,21 @@ jointly satisfied & --- & --- & \textbf{0 / 63} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig7_mask_audit.jpg}
-\caption*{Mask audit}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig7_mask_audit.jpg}
+\caption{Mask audit}
+\label{fig:9}
 \end{figure}
+\begin{table}[H]
+\centering
+\small
+\caption{E6: feasible region and mask audit (2)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lr}
 \toprule
-Statistic & Value \\
+\textbf{Statistic} & \textbf{Value} \\
 \midrule
 mean masked fraction of lesion box & 3.7\% \\
 median & 0.0\% \\
@@ -445,12 +534,16 @@ boxes with >30\% masked & 2.2\% \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\subsection*{6.8 E7: frozen-feature probes}
+\end{table}
+\subsection{E7: frozen-feature probes}
+\begin{table}[H]
+\centering
+\small
+\caption{E7: frozen-feature probes}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrr}
 \toprule
-Rendering & DINOv2 AUROC & EndoViT AUROC \\
+\textbf{Rendering} & \textbf{DINOv2 AUROC} & \textbf{EndoViT AUROC} \\
 \midrule
 O & 0.9745 & 0.9933 \\
 S & 0.9813 & 0.9849 \\
@@ -461,20 +554,24 @@ E & 0.9772 & 0.9933 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Interpretation:} foundation-model features are almost invariant to rendering while detectors collapse across domains --- the collapse is a head/batch-statistics shift, not destroyed information. This is the mechanistic counterpart of the alignment gains.
 \par
-\subsection*{6.9 E8: IBD-related lesion-class subgroups}
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures_jpg/fig10_ibd_subgroups.jpg}
-\caption*{IBD subgroups}
+\subsection{E8: IBD-related lesion-class subgroups}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{figures_jpg/fig10_ibd_subgroups.jpg}
+\caption{the left panel shows representative YOLOv5s conditions (S, H\_v2\_active, HSV, CalibManifold); the right panel shows all six RT-DETR-L renderings.}
+\label{fig:10}
 \end{figure}
-\textbf{YOLOv5s}
-\par
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{YOLOv5s}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
-Condition & Angiodysplasia & Erosion & Bleeding & Redness \\
+\textbf{Condition} & \textbf{Angiodysplasia} & \textbf{Erosion} & \textbf{Bleeding} & \textbf{Redness} \\
 \midrule
 S & 0.405 & 0.666 & 0.542 & 0.226 \\
 O & 0.420 & 0.658 & 0.548 & 0.246 \\
@@ -490,13 +587,15 @@ CalibManifold & 0.401 & 0.631 & 0.494 & 0.229 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
-\textbf{RT-DETR-L}
-\par
+\end{table}
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{RT-DETR-L}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrrr}
 \toprule
-Condition & Angiodysplasia & Erosion & Bleeding & Redness \\
+\textbf{Condition} & \textbf{Angiodysplasia} & \textbf{Erosion} & \textbf{Bleeding} & \textbf{Redness} \\
 \midrule
 S & 0.490 & 0.746 & 0.662 & 0.478 \\
 O & 0.481 & 0.743 & 0.637 & 0.514 \\
@@ -507,17 +606,20 @@ E & 0.470 & 0.743 & 0.646 & 0.494 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Holm:} of the 40 YOLO contrasts only \textbf{HSV on Bleeding} survives ($\Delta$ = $-$0.125, Holm < 0.001); none of the 20 RT contrasts survives. The main-table differences are therefore not driven by a single IBD-related class.
 \par
-\medskip
-\section*{7. Comparisons and ablations}
-\addcontentsline{toc}{section}{7. Comparisons and ablations}
-\subsection*{7.1 Ablation A: is the mask necessary? (active vs nomask)}
+\bigskip\hrule\medskip
+\section{Comparisons and ablations}
+\subsection{Ablation A: is the mask necessary? (active vs nomask)}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation A: is the mask necessary? (active vs nomask)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrl}
 \toprule
-Metric & H\_v2\_active & nomask & Conclusion \\
+\textbf{Metric} & \textbf{H\_v2\_active} & \textbf{nomask} & \textbf{Conclusion} \\
 \midrule
 in-domain AP50 & 0.4678 $\pm$ 0.0046 & \textbf{0.4746 $\pm$ 0.0048} & removing the mask is better (+0.0068) \\
 normal-frame FP & 94 & \textbf{92} & slightly better without the mask \\
@@ -526,28 +628,36 @@ E-domain cross & 0.446 & 0.446 & tie \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Reading:} the mask is a negative contributor in-domain and only marginally positive on O; with 3.7\% coverage, \textbf{degradation is more plausibly a mask-boundary artefact than lesion occlusion}.
 \par
-\subsection*{7.2 Ablation B: H\_v1 vs H\_v2\_active (different detail operators)}
+\subsection{Ablation B: H\_v1 vs H\_v2\_active (different detail operators)}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation B: H\_v1 vs H\_v2\_active (different detail operators)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrr}
 \toprule
-Metric & H\_v1 (linear control points) & H\_v2\_active (true FLLF) \\
+\textbf{Metric} & \textbf{H\_v1 (linear control points)} & \textbf{H\_v2\_active (true FLLF)} \\
 \midrule
 in-domain AP50 & \textbf{0.4831 $\pm$ 0.0052} & 0.4678 $\pm$ 0.0046 \\
 normal-frame FP & 100 & 94 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Reading:} in-domain, H\_v1 is clearly stronger (+0.015) with only 6 more FP; H\_v2\_active's advantage appears on E (0.446). They use different detail operators, so neither result can be transferred to the other; a dedicated H\_v1 cross-rendering matrix was not measured and is an acknowledged gap.
 \par
-\subsection*{7.3 Ablation C: HSV\_Aug vs CalibManifold\_Aug}
+\subsection{Ablation C: HSV\_Aug vs CalibManifold\_Aug}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation C: HSV\_Aug vs CalibManifold\_Aug}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrr}
 \toprule
-Metric & HSV\_Aug & CalibManifold\_Aug \\
+\textbf{Metric} & \textbf{HSV\_Aug} & \textbf{CalibManifold\_Aug} \\
 \midrule
 in-domain AP50 & 0.4432 ($-$0.036) & 0.4464 ($-$0.033) \\
 off-diagonal mean & 0.345 & \textbf{0.444} \\
@@ -557,14 +667,18 @@ normal-frame FP & 94 & 107 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Reading:} for a similar in-domain cost, manifold augmentation buys near-complete rendering invariance; HSV merely degrades. This is the only positive evidence for augmented training in this work, at the price of higher FP.
 \par
-\subsection*{7.4 Ablation D: architectures (sensitivity-locked)}
+\subsection{Ablation D: architectures (sensitivity-locked)}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation D: architectures (sensitivity-locked)}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrr}
 \toprule
-Metric & YOLOv5s & RT-DETR-L \\
+\textbf{Metric} & \textbf{YOLOv5s} & \textbf{RT-DETR-L} \\
 \midrule
 in-domain AP50 & 0.480 & \textbf{0.605--0.618} \\
 recall at conf = 0.24 & 0.498 & 0.781 \\
@@ -574,14 +688,18 @@ retention (S model) & 0.72 & 0.66 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Reading:} RT is clearly better in the high-sensitivity regime, but budgets differ and its higher AP partly reflects a more aggressive operating point. On retention it is \emph{worse} (0.66 vs 0.72): higher AP does not mean more robust. The only defensible claim is "RT is feasible and has a FROC advantage".
 \par
-\subsection*{7.5 Ablation E: seed stability}
+\subsection{Ablation E: seed stability}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation E: seed stability}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lr}
 \toprule
-Condition & sd (4 seeds) \\
+\textbf{Condition} & \textbf{sd (4 seeds)} \\
 \midrule
 O & 0.0036 \\
 S & 0.0079 \\
@@ -593,14 +711,18 @@ CalibManifold & 0.0103 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 Standard-condition sd $\leq$ 0.008 confirms that the 0.0036 spread is genuinely below noise; manifold's larger sd (0.0103) makes its in-domain deficit stable across seeds.
 \par
-\subsection*{7.6 Ablation F: the boundary of alignment gains}
+\subsection{Ablation F: the boundary of alignment gains}
+\begin{table}[H]
+\centering
+\small
+\caption{Ablation F: the boundary of alignment gains}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{ll}
 \toprule
-Target & Alignment gain (RT, 4 seeds) \\
+\textbf{Target} & \textbf{Alignment gain (RT, 4 seeds)} \\
 \midrule
 O (trained elsewhere) & +0.21 to +0.25 \\
 S & +0.17 (O-trained), $-$0.015 (H-trained) \\
@@ -611,12 +733,11 @@ E & $-$0.02 to $-$0.04 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\medskip
+\end{table}
 \textbf{Boundary:} alignment works for invertible photometric shifts and fails (or hurts) for high-frequency structure (E).
 \par
-\medskip
-\section*{8. Conclusions and significance}
-\addcontentsline{toc}{section}{8. Conclusions and significance}
+\bigskip\hrule\medskip
+\section{Conclusions and significance}
 Under strict cluster isolation, four seeds, two heterogeneous architectures and an equal-sensitivity protocol, this benchmark systematically separates "rendering change" from "train/deploy domain mismatch", yielding four core conclusions.
 \par
 \begin{enumerate}
@@ -641,5 +762,5 @@ Under the strict RP \S{}4 two-endpoint IUT (normal-frame FP significantly reduce
 \end{enumerate}
 At a fixed threshold (conf = 0.24), RT-DETR-L appears to produce about 3$\times$ more normal-frame false positives than YOLOv5s (292--337 vs 96--106), but this is entirely a working-point difference (recall 0.781 vs 0.498); once sensitivity is locked on the validation set (recall = 0.781), the conclusion reverses --- RT-DETR-L produces 4--6$\times$ \emph{fewer} normal-frame false positives (319--445 vs 1,768--2,211). Moreover, although RT-DETR-L has \textasciitilde{}0.13 higher in-domain AP50 (different budgets; feasibility evidence only), its cross-rendering retention is not higher than YOLOv5s (0.66 vs 0.72). WCE benchmarks must therefore report equal-sensitivity FROC together with cross-rendering retention, to avoid misjudgement caused by a single threshold or a single AP metric.
 \par
-\medskip
+\bigskip\hrule\medskip
 \end{document}
