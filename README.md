@@ -105,6 +105,19 @@ python scripts/stats.py
 V2 remote scripts: `make_v2_remote.py`, `make_v2_extra_local.py`, `make_h_remote.py`,
 `run_one.sh`, `eval_v2_remote.py`.
 
+## V3 controlled benchmark (post-RP)
+
+The V3 stream treats rendering as a controlled variable: six shared renderings
+(O/S/L/X/H_v1/E), the H_v2 soft-mask family (mild / active / nomask), two
+augmented-training baselines (HSV_Aug, CalibManifold_Aug), dual detectors
+(YOLOv5s, RT-DETR-L), input-side Lab alignment, feasible-region and mask audits,
+and equal-sensitivity statistics with cluster bootstrap and IUT.
+
+- Code: `src/wce3/`, `scripts/v3/`
+- Layout and protocol: `docs/V3_BENCHMARK.md`
+- Full report: `docs/EXPERIMENT_REPORT_EN.md` (English) / `docs/EXPERIMENT_REPORT_CN.md` (Chinese)
+- Figures: `figures/fig1–fig10`, results: `results/`
+
 ## Licence
 
 Original code: MIT (see `LICENSE`). Third-party components and datasets keep their
