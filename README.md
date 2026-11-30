@@ -116,7 +116,9 @@ and equal-sensitivity statistics with cluster bootstrap and IUT.
 - Code: `src/wce3/`, `scripts/v3/`
 - Layout and protocol: `docs/V3_BENCHMARK.md`
 - **Step-by-step reproduction: `docs/REPRODUCE.md`**
-- Checkpoints: `docs/weights_manifest.csv` (66 files, sizes and MD5)
+- Checkpoints: `docs/weights_manifest.csv` (66 files, sizes and MD5) and the
+  Google Drive folder <https://drive.google.com/open?id=1J0XRZnDLNrmL0FrIBsX03RYEGkhoHiFX>
+  (five `.tar` parts, 2.14 GB, see `docs/REPRODUCE.md` §12)
 - Full report: `docs/EXPERIMENT_REPORT_EN.md` (English) / `docs/EXPERIMENT_REPORT_CN.md` (Chinese)
 - Figures: `figures/fig1–fig10`, results: `results/`
 

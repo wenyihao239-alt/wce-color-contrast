@@ -233,19 +233,38 @@ The bootstrap unit is the imaging cluster; comparisons are paired.
 
 ## 12. Checkpoints
 
-`wce_v3_weights_2026-11-30.tar` (2.09 GB) contains 66 `last.pt` checkpoints:
+**Download:** Google Drive folder (anyone with the link)
+
+<https://drive.google.com/open?id=1J0XRZnDLNrmL0FrIBsX03RYEGkhoHiFX>
+
+The package is split into five standalone `.tar` files (total 2.14 GB) because
+the Drive API throttles single files above ~2 GB:
+
+| File | Contents | Size |
+|---|---|---:|
+| `part1_yolo_standard.tar` | YOLOv5s O/S/L/X/H/E × 4 seeds (24) | 372 MB |
+| `part2_yolo_variants.tar` | YOLOv5s HSV (3), H_v2 (3), H_v2_active (4), nomask (4), CalibManifold (4) | 248 MB |
+| `part3_rt_OS.tar` | RT-DETR O + S × 4 seeds (8) | 506 MB |
+| `part4_rt_HL.tar` | RT-DETR H + L × 4 seeds (8) | 506 MB |
+| `part5_rt_EX.tar` | RT-DETR E + X × 4 seeds (8) | 506 MB |
+
+Each part contains `README.txt`, `MANIFEST.csv` and the checkpoints:
 
 ```
-wave1/<COND>_s<SEED>/weights/last.pt            # YOLOv5s, 42 models
-wave1_rtdetr/<COND>_s<SEED>/weights/last.pt     # RT-DETR-L, 24 models
-README.txt
-MANIFEST.csv                                    # size + MD5 + status, all "ok"
+wave1/<COND>_s<SEED>/weights/last.pt            # YOLOv5s
+wave1_rtdetr/<COND>_s<SEED>/weights/last.pt     # RT-DETR-L
+```
+
+Extract all parts into one directory:
+
+```bash
+cat part*.tar | tar xf -        # or: for f in part*.tar; do tar xf "$f"; done
 ```
 
 Verify:
 
 ```bash
-md5sum -c <(awk -F, 'NR>1 {print $3"  "$1}' MANIFEST.csv)
+awk -F, 'NR>1 {print $3"  "$1}' MANIFEST.csv | md5sum -c -
 ```
 
 Load:
