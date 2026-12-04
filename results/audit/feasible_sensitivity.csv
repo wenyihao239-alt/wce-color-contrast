@@ -1,0 +1,11 @@
+threshold,n_feasible,frac_feasible,n_global_de_ok,n_p95_ok,n_vdetail_ok
+1.25,1,0.0159,63,24,10
+1.30,0,0.0000,63,24,3
+1.35,0,0.0000,63,24,0
+1.50,0,0.0000,63,24,0
+
+max_vdetail_all,1.3329
+max_vdetail_p95_le5,1.2538
+max_vdetail_de_le2.5,1.3329
+max_vdetail_both,1.2538
+min_de_med,0.7120

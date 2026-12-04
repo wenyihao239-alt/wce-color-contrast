@@ -1,0 +1,63 @@
+{
+  "source_script": "wce_v3/scripts/exp2_probe.py (server copy v3/scripts/exp2_probe.py)",
+  "split": "val",
+  "n_lesion_crops": 300,
+  "n_normal_crops": 300,
+  "grouping_variable": "image filename (GroupKFold groups = unique names)",
+  "clusters_represented": 250,
+  "clusters_with_multiple_selected_images": 37,
+  "selected_images_in_multi_image_clusters": 387,
+  "images_in_clusters_spanning_folds": 341,
+  "leak_fraction": 0.5683333333333334,
+  "worst_clusters": [
+    {
+      "cluster": "120",
+      "n": 304,
+      "folds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cluster": "364",
+      "n": 5,
+      "folds": [
+        1,
+        4
+      ]
+    },
+    {
+      "cluster": "2074",
+      "n": 4,
+      "folds": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cluster": "443",
+      "n": 4,
+      "folds": [
+        2,
+        3
+      ]
+    },
+    {
+      "cluster": "2616",
+      "n": 4,
+      "folds": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "auroc_json": "v3_out/probe_auroc.json",
+  "interpretation": "The probe used image-level GroupKFold, not the 13,408 imaging-cluster IDs. Any cluster whose frames fall into different folds can leak near-duplicate appearance between train and test of the probe. The fraction above is the share of probe crops affected. If it is small, the reported AUROC ranking is unlikely to be driven by leakage; if it is large, the probe must be re-run with cluster-level GroupKFold.",
+  "recommended_action": "re-run with cluster-level GroupKFold"
+}

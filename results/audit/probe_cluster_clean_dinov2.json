@@ -1,0 +1,50 @@
+{
+  "O": {
+    "auroc": 0.8985772512297361,
+    "f1": 0.7836577015250519,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  },
+  "S": {
+    "auroc": 0.8236895184157287,
+    "f1": 0.7169481665744556,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  },
+  "L": {
+    "auroc": 0.8295643334229059,
+    "f1": 0.7100384574914356,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  },
+  "X": {
+    "auroc": 0.8964014392847497,
+    "f1": 0.7816749092798194,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  },
+  "H": {
+    "auroc": 0.834009114357148,
+    "f1": 0.7181801719601076,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  },
+  "E": {
+    "auroc": 0.849892021477267,
+    "f1": 0.7162483156546837,
+    "n_lesion": 300,
+    "n_normal": 300,
+    "n_clusters": 492,
+    "sampling": "stratified random, seed=0"
+  }
+}

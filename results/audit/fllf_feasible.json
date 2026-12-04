@@ -1,0 +1,57 @@
+{
+  "n_points": 63,
+  "constraints": {
+    "global_median_de_max": 2.5,
+    "lesion_p95_max": 5.0
+  },
+  "vdetail_ge_1.25": {
+    "n_feasible": 1,
+    "frac": 0.015873015873015872,
+    "de_med_range": [
+      0.8468107278784606,
+      0.8468107278784606
+    ],
+    "p95_range": [
+      4.877291432650289,
+      4.877291432650289
+    ],
+    "points": [
+      {
+        "lam": 0.9,
+        "alpha": 0.45,
+        "sigma": 0.14,
+        "de_med": 0.8468107278784606,
+        "v_detail": 1.253808039932992,
+        "lesion_p95": 4.877291432650289
+      }
+    ]
+  },
+  "vdetail_ge_1.30": {
+    "n_feasible": 0,
+    "frac": 0.0,
+    "de_med_range": null,
+    "p95_range": null,
+    "points": []
+  },
+  "vdetail_ge_1.35": {
+    "n_feasible": 0,
+    "frac": 0.0,
+    "de_med_range": null,
+    "p95_range": null,
+    "points": []
+  },
+  "vdetail_ge_1.50": {
+    "n_feasible": 0,
+    "frac": 0.0,
+    "de_med_range": null,
+    "p95_range": null,
+    "points": []
+  },
+  "max_vdetail": {
+    "all": 1.332853159649392,
+    "p95_le5": 1.253808039932992,
+    "de_le2.5": 1.332853159649392,
+    "both": 1.253808039932992
+  },
+  "min_global_median_de": 0.7120285889971434
+}

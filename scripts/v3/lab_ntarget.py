@@ -45,7 +45,7 @@ def align_img(im, tq, sq, q=64):
 
 
 @torch.no_grad()
-def infer(model, imgs, tq, sq, device, batch=24):
+def infer(model, imgs, tq, sq, device, batch=8):
     dets = []
     for s in range(0, len(imgs), batch):
         chunk = [align_img(im, tq, sq) for im in imgs[s:s + batch]]
@@ -81,7 +81,7 @@ def main():
         sq = quantiles(lab_stats(src_imgs))
         names = D.split_names(tgt, "test")
         tgt_imgs = [D.load_rgb(tgt, "test", n) for n in names]
-        base = E.score(E.infer(model, tgt, "test", names, batch=24), names, tgt, "test")
+        base = E.score(E.infer(model, tgt, "test", names, batch=8), names, tgt, "test")
         print(pair, "baseline", round(base["map50"], 4), flush=True)
         rows.append({"model": src, "pair": pair, "n": 0, "draw": 0,
                      "ap50": round(base["map50"], 6)})
@@ -93,7 +93,7 @@ def main():
                 pick = r.choice(len(names), size=n, replace=False)
                 sub = [tgt_imgs[i] for i in sorted(pick)]
                 tq = quantiles(lab_stats(sub, seed=d))
-                dets = infer(model, tgt_imgs, tq, sq, device, batch=24)
+                dets = infer(model, tgt_imgs, tq, sq, device, batch=8)
                 sc = E.score(dets, names, tgt, "test")
                 rows.append({"model": src, "pair": pair, "n": n, "draw": d,
                              "ap50": round(sc["map50"], 6)})

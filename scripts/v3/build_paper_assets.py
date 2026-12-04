@@ -38,16 +38,29 @@ C_GREY = "#7F7F7F"
 C_YELLOW = "#E69F00"
 C_SKY = "#56B4E9"
 
+DISPLAY_NAME = {
+    "H_v1": "H", "H": "H",
+    "H_v2": "D-mild",
+    "H_v2_active": "D-FLLF",
+    "H_v2_active-nomask": "D-FLLF-nm",
+    "HSV": "HSV-Aug", "HSV_Aug": "HSV-Aug",
+    "CalibManifold_Aug": "Manifold-Aug",
+}
+
+
+def disp(x):
+    return DISPLAY_NAME.get(x, x)
+
 CONDS = ["O", "S", "L", "X", "H", "E"]
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "font.size": 8,
-    "axes.titlesize": 8.5,
-    "axes.labelsize": 8,
-    "xtick.labelsize": 7.5,
-    "ytick.labelsize": 7.5,
-    "legend.fontsize": 7.5,
+    "font.size": 9.5,
+    "axes.titlesize": 9.5,
+    "axes.labelsize": 9,
+    "xtick.labelsize": 8.5,
+    "ytick.labelsize": 8.5,
+    "legend.fontsize": 8.5,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.grid": True,
@@ -82,6 +95,8 @@ def panel(ax, letter):
 # ---------------------------------------------------------------- data
 class Data:
     def __init__(self):
+        self.ROOT_ = ROOT
+        self.DETS_ = DETS
         self.assets = load(os.path.join(OUT, "report_assets.json"))
         self.yolo = {r["cond"]: r for r in self.assets["yolo"]}
         self.rt = {r["cond"]: r for r in self.assets["rt"]}
@@ -212,8 +227,8 @@ def fig_conditions(d):
 
     conds = ["O", "S", "L", "X", "H", "H_v2_active", "E"]
     labels = {"O": "O (raw)", "S": "S (calibrated)", "L": "L (tone)",
-              "X": "X (chroma)", "H": "H$_{v1}$ (detail)",
-              "H_v2_active": "H$_{v2}$ active", "E": "E (CLAHE)"}
+              "X": "X (chroma)", "H": "H (detail)",
+              "H_v2_active": disp("H_v2_active"), "E": "E (CLAHE)"}
     ims = {}
     for c in conds:
         p = os.path.join(src, c + ".png")
@@ -222,7 +237,7 @@ def fig_conditions(d):
     de = {c: float(np.median(delta_e_2000(rgb_to_lab(ims[c]), labS))) for c in conds}
 
     fig = plt.figure(figsize=(7.16, 3.2), constrained_layout=True)
-    gs = GridSpec(2, 7, figure=fig, height_ratios=[1.15, 0.85], hspace=0.28)
+    gs = GridSpec(2, 7, figure=fig, height_ratios=[1.15, 0.85], hspace=0.28, wspace=0.06)
     # lesion box from the label file
     lab = os.path.join(ROOT, "data", "labels", "O", "test", name + ".txt")
     rows = np.loadtxt(lab, ndmin=2)
@@ -230,7 +245,7 @@ def fig_conditions(d):
     x, y, w, h = r[1] * 576, r[2] * 576, r[3] * 576, r[4] * 576
     for j, c in enumerate(conds):
         ax = fig.add_subplot(gs[0, j])
-        ax.imshow(ims[c].astype(np.uint8))
+        ax.imshow(ims[c].astype(np.uint8), aspect="auto")
         ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, fill=False,
                                ec="#F0E442", lw=0.9))
         ax.set_title(f"{labels[c]}\n$\\Delta E_{{00}}$={de[c]:.1f}", fontsize=7)
@@ -245,10 +260,12 @@ def fig_conditions(d):
         x0 = int(max(0, x - w / 2 - pad)); x1 = int(min(575, x + w / 2 + pad))
         y0 = int(max(0, y - h / 2 - pad)); y1 = int(min(575, y + h / 2 + pad))
         axi = ax.inset_axes([0.03, 0.03, 0.36, 0.36])
-        axi.imshow(ims[c][y0:y1, x0:x1].astype(np.uint8))
+        axi.imshow(ims[c][y0:y1, x0:x1].astype(np.uint8), aspect="auto")
         axi.set_xticks([]); axi.set_yticks([]); axi.grid(False)
         for s in axi.spines.values():
             s.set_edgecolor("#F0E442"); s.set_linewidth(0.6)
+
+    fig.text(0.012, 0.995, "(a)", ha="left", va="top", fontsize=9, fontweight="bold")
 
     # bottom-left: mask difference + boundary zoom
     base = fig.add_subplot(gs[1, 0:3])
@@ -259,7 +276,8 @@ def fig_conditions(d):
     im = base.imshow(diff, cmap="magma", vmin=0, vmax=max(1.0, np.percentile(diff, 99)))
     base.contour(m, levels=[0.5], colors=[C_SKY], linewidths=0.6)
     base.set_xticks([]); base.set_yticks([]); base.grid(False)
-    base.set_title("(b) H$_{v2}$ active $-$ nomask (mask release)", fontsize=7)
+    base.set_title("(b) " + disp("H_v2_active") + " $-$ " + disp("H_v2_active-nomask")
+                   + " (mask release)", fontsize=7)
     cb = fig.colorbar(im, ax=base, fraction=0.03, pad=0.01)
     cb.ax.tick_params(labelsize=6)
 
@@ -273,7 +291,7 @@ def fig_conditions(d):
                                nom[max(0, cy - hw):cy + hw, max(0, cx - hw):cx + hw]], axis=1)
         axi.imshow(crop.astype(np.uint8))
         axi.set_xticks([]); axi.set_yticks([]); axi.grid(False)
-        axi.set_title("boundary: active | nomask", fontsize=6, pad=1)
+        axi.set_title("boundary: with | without mask", fontsize=6, pad=1)
 
     # bottom-right: mask audit histogram + CDF
     axh = fig.add_subplot(gs[1, 3:7])
@@ -332,7 +350,7 @@ def fig_overview(d):
         axh.set_xticks(range(len(CONDS)))
         axh.set_xticklabels(CONDS, fontsize=6.5)
         axh.set_yticks(range(len(rows)))
-        axh.set_yticklabels([r.replace("H_v2", "H$_{v2}$") for r in rows], fontsize=6.5)
+        axh.set_yticklabels([disp(r) for r in rows], fontsize=6.5)
         axh.grid(False)
         for i in range(len(rows)):
             for j in range(6):
@@ -408,9 +426,7 @@ def fig_remedies(d):
         vals = [v for v in vals.values() if v is not None]
         off = float(np.mean(vals))
         xs.append(own); ys.append(off)
-        labs.append({"H_v2": "H$_{v2}$", "H_v2_active": "H$_{v2}$ act.",
-                     "CalibManifold_Aug": "CalManifold", "HSV": "HSV$_{Aug}$",
-                     "S": "S"}[m])
+        labs.append(disp(m))
     for r in (1.0, 0.8, 0.7):
         xx = np.linspace(0.42, 0.50, 50)
         ax.plot(xx, r * xx, ls="--", lw=0.8, color=C_GREY, alpha=0.7)
@@ -419,8 +435,8 @@ def fig_remedies(d):
     ax.scatter(xs, ys, s=36, color=C_BLUE, zorder=3)
     for x_, y_, l in zip(xs, ys, labs):
         ax.annotate(l, (x_, y_), textcoords="offset points", xytext=(4, -8), fontsize=6.8)
-    ax.annotate("CalManifold: O 0.225$\\to$0.433\nRet. = 1.00",
-                (xs[labs.index("CalManifold")], ys[labs.index("CalManifold")]),
+    ax.annotate("Manifold-Aug: O 0.225$\\to$0.433\nRet. = 1.00",
+                (xs[labs.index("Manifold-Aug")], ys[labs.index("Manifold-Aug")]),
                 xytext=(-4, -26), textcoords="offset points", fontsize=6.2,
                 arrowprops=dict(arrowstyle="-", lw=0.6, color=C_GREY))
     ax.set_xlabel("Own in-domain AP$_{50}$")
@@ -512,24 +528,24 @@ def fig_feasible(d):
     de = np.array([float(r["de_med"]) for r in d.grid])
     vd = np.array([float(r["v_detail"]) for r in d.grid])
     les = np.array([float(r["lesion_p95"]) for r in d.grid])
-    ok = (les <= 5.0) & (vd >= 1.25) & (de >= 1.5) & (de <= 2.4)
+    ok = (les <= 5.0) & (vd >= 1.25) & (de <= 2.5)
     fig, ax = plt.subplots(figsize=(3.5, 2.8), constrained_layout=True)
-    ax.add_patch(Rectangle((1.5, 1.25), 0.9, 0.35, color=C_GREEN, alpha=0.10, lw=0))
+    ax.add_patch(Rectangle((0.6, 1.25), 1.9, 0.30, color=C_GREEN, alpha=0.10, lw=0))
     sc = ax.scatter(de[les <= 5], vd[les <= 5], c=les[les <= 5], cmap="viridis",
                     vmin=2.5, vmax=9, s=16, edgecolor="k", lw=0.4)
     ax.scatter(de[les > 5], vd[les > 5], c=les[les > 5], cmap="viridis",
                vmin=2.5, vmax=9, s=16, marker="x", lw=0.7)
-    ax.axvline(1.5, color=C_GREY, ls="--", lw=0.7)
-    ax.axvline(2.4, color=C_GREY, ls="--", lw=0.7)
+    ax.axvline(2.5, color=C_GREY, ls="--", lw=0.7)
     ax.axhline(1.25, color=C_GREY, ls="--", lw=0.7)
     cb = fig.colorbar(sc, ax=ax, fraction=0.05, pad=0.02)
     cb.set_label("Lesion p95 $\\Delta E_{00}$", fontsize=7)
     cb.ax.tick_params(labelsize=6.5)
     ax.set_xlabel("Global median $\\Delta E_{00}$")
     ax.set_ylabel("$V_{\\mathrm{detail}}$ ratio")
-    ax.text(0.5, 1.45, f"{int(ok.sum())} / {len(ok)} Feasible", fontsize=7,
-            color=C_ORANGE, ha="center")
-    ax.set_xlim(0.6, 1.75); ax.set_ylim(1.02, 1.5)
+    ax.text(0.97, 0.96, f"{int(ok.sum())} / {len(ok)} feasible\nmax V = {vd[les <= 5].max():.3f}",
+            transform=ax.transAxes, fontsize=7, color=C_ORANGE, ha="right", va="top",
+            bbox=dict(fc="white", ec=C_GREY, lw=0.5, alpha=0.95))
+    ax.set_xlim(0.6, 2.7); ax.set_ylim(1.0, 1.5)
     save(fig, "fig5_feasible_frontier")
 
 
@@ -537,8 +553,7 @@ def fig_feasible(d):
 def fig_ibd(d):
     classes = ["Angiodysplasia", "Erosion", "Bleeding", "Redness"]
     show = ["S", "O", "H", "H_v2_active", "CalibManifold_Aug", "HSV"]
-    labels = {"H": "H$_{v1}$", "H_v2_active": "H$_{v2}$ act.",
-              "CalibManifold_Aug": "CalManifold", "HSV": "HSV$_{Aug}$"}
+    labels = {m: disp(m) for m in show}
     colors = [C_GREY, C_BLUE, C_GREEN, C_YELLOW, C_PURPLE, C_ORANGE]
     fig = plt.figure(figsize=(7.16, 2.4), constrained_layout=True)
     gs = GridSpec(1, 4, figure=fig)
@@ -639,14 +654,14 @@ def tab_main(d):
         key = ("rt_" + c) if arch == "RT-DETR-L" else c
         m95, s95 = d.ap95_pm(key)
         eq = d.eq.get(("RT" + c) if arch == "RT-DETR-L" else c)
-        rows.append([arch, tex_escape(c), r["n"], pm(r["ap50"], r["sd"]),
+        rows.append([arch, tex_escape(disp(c)), r["n"], pm(r["ap50"], r["sd"]),
                      pm(m95, s95) if m95 else "--",
                      f"{r['fp']:.0f}", f"{eq:.0f}" if eq is not None else "--"])
     write_table("tab1_main_indomain",
                 "In-domain detection results on the held-out test split. "
                 "Normal-frame FP are counted on 723 lesion-free frames; the last column "
                 "is measured at equal sensitivity (recall = 0.781). "
-                "Seeds: 4 (42/1024/2025/3407); HSV and H$_v2$ have 3.",
+                "Seeds: 4 (42/1024/2025/3407); HSV-Aug and D-mild have 3.",
                 ["Model", "Cond.", "Seeds", "AP$_{50}$", "AP$_{50-95}$",
                  "FP@0.24", "FP@eq."], rows,
                 note="Mean $\\pm$ sd over seeds; $\\tau$ locked on val at recall 0.781 for the last column.")
@@ -684,19 +699,19 @@ def tab_cross(d):
         off = float(np.mean(offvals))
         ret = off / own
         cache[m] = (off, ret)
-        rows.append([arch, tex_escape(m)] +
+        rows.append([arch, tex_escape(disp(m))] +
                     [f"{vals[c]:.3f}" if vals[c] is not None else "--" for c in CONDS] +
                     [f"{own:.3f}", f"{off:.3f}", f"{ret:.2f}"])
     write_table("tab2_cross_rendering_fixed",
                 "Cross-rendering test AP$_{50}$ and retention. Own in-domain is the model's "
                 "AP$_{50}$ on its training rendering; off-diagonal mean excludes that rendering. "
-                "For H$_v2$ models the training rendering is not among the six columns, so all six "
+                "For D-mild and D-FLLF models the training rendering is not among the six columns, so all six "
                 "cells (including S) are off-diagonal. YOLOv5s rows: seed 42; RT-DETR-L: 4-seed mean.",
                 ["Model", "Train", "O", "S", "L", "X", "H", "E",
                  "Own", "Off-diag", "Retention"],
                 rows,
                 note="Retention = off-diagonal mean / own in-domain AP$_{50}$. "
-                     "S column for H$_v2$ and H$_v2$ act. is the true cross-domain value "
+                     "S column for D-mild and D-FLLF is the true cross-domain value "
                      "(0.452 / 0.393).", star=True,
                 align="ll" + "c" * 9)
     return cache
@@ -748,7 +763,7 @@ def tab_stats(d):
         r = d.iut.get(k)
         if not r:
             continue
-        rows.append([tex_escape(k), f"{r['tau']:.3f}",
+        rows.append([tex_escape(disp(k)), f"{r['tau']:.3f}",
                      f"{r['sens_diff']:+.3f} [{r['sens_diff_ci'][0]:+.3f}, {r['sens_diff_ci'][1]:+.3f}]",
                      f"{r['fp_ratio']:.3f} [{r['fp_ratio_ci'][0]:.3f}, {r['fp_ratio_ci'][1]:.3f}]",
                      f"{r['iut_p']:.3f}", f"{r['iut_holm']:.3f}"])
@@ -760,7 +775,8 @@ def tab_stats(d):
         t = r.get("test")
         if not t:
             continue
-        name = k.replace("_vs_", "$-$")
+        _a, _b = k.split("_vs_")
+        name = disp(_a) + "$-$" + disp(_b)
         rows.append([tex_escape(name), "", "",
                      f"{t['delta_mean']:+.4f} [{t['ci_lo']:+.4f}, {t['ci_hi']:+.4f}]",
                      f"{t['p_two_sided']:.3f}",
@@ -791,7 +807,7 @@ def tab_ibd(d):
                 holm = r.get("holm")
                 mark = "$^{*}$" if holm is not None and holm < 0.05 else ""
                 vals.append(f"{r['ap50']:.3f}{mark}")
-            rows.append([arch, tex_escape(m)] + vals)
+            rows.append([arch, tex_escape(disp(m))] + vals)
         rows.append(r"\midrule")
     write_table("tab5_ibd_subgroups",
                 "IBD-related lesion classes: per-class test AP$_{50}$. "
@@ -811,9 +827,8 @@ def save(fig, name):
 
 def manifest(d, cross_cache):
     lines = ["# Paper assets manifest", ""]
-    figs = ["fig1_conditions_mask_audit", "fig2_decoupling_overview",
-            "fig3_remedies_tradeoff", "fig4_equal_sensitivity_froc",
-            "fig5_feasible_frontier", "fig6_ibd_subgroups"]
+    figs = ["fig1_renderings_mask", "fig2_decoupling", "fig3_remedies",
+            "fig4_froc_reversal", "fig5_fllf_frontier", "fig6_ibd_subgroups"]
     tabs = ["tab1_main_indomain", "tab2_cross_rendering_fixed", "tab3_tta_comparison",
             "tab4_stats_iut", "tab5_ibd_subgroups"]
     lines.append("## Files")
@@ -836,11 +851,11 @@ def manifest(d, cross_cache):
     lines.append("")
     lines.append(f"All assets present and non-empty: **{ok}**")
     lines.append("")
-    lines.append("## Table 2 fix (H_v2 / H_v2_active)")
+    lines.append("## Table 2 fix (D-mild / D-FLLF)")
     lines.append("")
     for m, sc in (("H_v2", "0.452"), ("H_v2_active", "0.393")):
         off, ret = cross_cache[m]
-        lines.append(f"- `{m}`: S column = **{sc}** (true cross-domain), "
+        lines.append(f"- `{disp(m)}`: S column = **{sc}** (true cross-domain), "
                      f"off-diagonal mean = **{off:.4f}**, retention = **{ret:.4f}**")
     lines.append("")
     lines.append("## Table 3 sources")
@@ -892,12 +907,14 @@ def main():
     d = Data()
     cross_cache = {}
     if not args.skip_figs:
-        fig_conditions(d)
-        fig_overview(d)
-        fig_remedies(d)
-        fig_froc(d)
-        fig_feasible(d)
-        fig_ibd(d)
+        import paper_figs_v3 as F
+        F.setup()
+        F.fig1(d, OUT, FIG)
+        F.fig2(d, FIG)
+        F.fig3(d, FIG)
+        F.fig4(d, FIG)
+        F.fig5(d, FIG)
+        F.fig6(d, FIG)
         print("figures done")
     if not args.skip_tables:
         tab_main(d)

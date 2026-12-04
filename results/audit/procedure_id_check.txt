@@ -1,0 +1,21 @@
+SEE-AI public release: procedure / examination ID audit
+============================================================
+annotation CSV: E:\wce\data\raw\seeai_full\all_annotation.csv
+columns: ['annotation_class_name', 'image_number', 'angiodysplasia', 'erosion', 'stenosis', 'lymphangiectasia', 'lymph follicle', 'SMT', 'polyp-like', 'bleeding', 'diverticulum', 'erythema', 'foreign body', 'vein', 'annotation_number']
+rows: 18483
+ID-like columns: NONE
+images: 18481, label txt: 18481
+filename pattern: imageNNNNN.jpg; parsed 18481; range 1-18481; contiguous=True
+filename embeds only a global image serial; no procedure/exam field.
+EXIF keys in first 30 images: NONE
+EXIF does not contain procedure/examination identifiers in the sampled images.
+sample label txt:
+  image00001.txt: 
+files/dirs with ID-like names: 0
+
+CONCLUSION
+The public SEE-AI release exposes a global image serial, class flags and boxes;
+it does not expose a procedure/examination ID and provides no unambiguous mapping
+to the 523 examinations. A verified procedure-level split cannot be reconstructed
+from this release. The benchmark therefore uses an imaging-cluster split only, and
+the manuscript must state this limitation explicitly.
