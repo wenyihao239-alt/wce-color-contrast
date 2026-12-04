@@ -1,33 +1,31 @@
-% In-domain detection results on the held-out test split. Normal-frame FP are counted on 723 lesion-free frames; the last column is measured at equal sensitivity (recall = 0.781). Seeds: 4 (42/1024/2025/3407); HSV and H$_v2$ have 3.
 \begin{table*}[t]
 \centering
 \small
-\caption{In-domain detection results on the held-out test split. Normal-frame FP are counted on 723 lesion-free frames; the last column is measured at equal sensitivity (recall = 0.781). Seeds: 4 (42/1024/2025/3407); HSV and H$_v2$ have 3.}
-\label{tab:tab1_main_indomain}
+\caption{In-domain test performance with uniform four-seed means (HSV-Aug: four seeds after the new run; equal-sensitivity FP from seed 42).}
+\label{tab:indomain}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{lcccccc}
+\begin{tabular}{llcccc}
 \toprule
-\textbf{Model} & \textbf{Cond.} & \textbf{Seeds} & \textbf{AP$_{50}$} & \textbf{AP$_{50-95}$} & \textbf{FP@0.24} & \textbf{FP@eq.} \\
+\textbf{Model} & \textbf{Cond.} & \textbf{Seeds} & \textbf{AP50} & \textbf{AP50-95} & \textbf{FP@0.24} & \textbf{FP@eq.} \\
 \midrule
-YOLOv5s & O & 4 & 0.480 $\pm$ 0.004 & 0.244 $\pm$ 0.005 & 106 & 1798 \\
-YOLOv5s & S & 4 & 0.480 $\pm$ 0.008 & 0.242 $\pm$ 0.003 & 96 & 2211 \\
-YOLOv5s & L & 4 & 0.482 $\pm$ 0.005 & 0.244 $\pm$ 0.002 & 103 & 2055 \\
-YOLOv5s & X & 4 & 0.481 $\pm$ 0.006 & 0.242 $\pm$ 0.002 & 102 & 1901 \\
-YOLOv5s & H & 4 & 0.483 $\pm$ 0.005 & 0.242 $\pm$ 0.003 & 100 & 1768 \\
-YOLOv5s & E & 4 & 0.482 $\pm$ 0.002 & 0.240 $\pm$ 0.001 & 104 & 1837 \\
-YOLOv5s & HSV & 3 & 0.443 $\pm$ 0.016 & 0.222 $\pm$ 0.007 & 94 & 2636 \\
-YOLOv5s & H\_v2 & 3 & 0.482 $\pm$ 0.009 & 0.242 $\pm$ 0.008 & 107 & 2194 \\
-YOLOv5s & H\_v2\_active & 4 & 0.468 $\pm$ 0.005 & 0.232 $\pm$ 0.002 & 94 & 2462 \\
-YOLOv5s & H\_v2\_active-nomask & 4 & 0.475 $\pm$ 0.005 & 0.236 $\pm$ 0.003 & 92 & 2216 \\
-YOLOv5s & CalibManifold\_Aug & 4 & 0.446 $\pm$ 0.010 & 0.223 $\pm$ 0.006 & 107 & 3010 \\
-RT-DETR-L & O & 4 & 0.605 $\pm$ 0.009 & 0.337 $\pm$ 0.006 & 294 & 364 \\
-RT-DETR-L & S & 4 & 0.613 $\pm$ 0.011 & 0.336 $\pm$ 0.011 & 337 & 349 \\
-RT-DETR-L & L & 3 & 0.609 $\pm$ 0.020 & 0.331 $\pm$ 0.012 & 298 & 445 \\
-RT-DETR-L & X & 3 & 0.618 $\pm$ 0.015 & 0.344 $\pm$ 0.014 & 292 & 366 \\
-RT-DETR-L & H & 4 & 0.615 $\pm$ 0.008 & 0.342 $\pm$ 0.005 & 298 & 395 \\
-RT-DETR-L & E & 3 & 0.613 $\pm$ 0.008 & 0.339 $\pm$ 0.005 & 304 & 425 \\
+YOLOv5s & O & 4 & 0.4801 $\pm$ 0.0036 & 0.244 $\pm$ 0.005 & 106 & 1798 \\
+YOLOv5s & S & 4 & 0.4795 $\pm$ 0.0079 & 0.241 $\pm$ 0.003 & 96 & 2211 \\
+YOLOv5s & L & 4 & 0.4824 $\pm$ 0.0054 & 0.244 $\pm$ 0.002 & 103 & 2055 \\
+YOLOv5s & X & 4 & 0.4809 $\pm$ 0.0058 & 0.242 $\pm$ 0.002 & 102 & 1901 \\
+YOLOv5s & H & 4 & 0.4831 $\pm$ 0.0052 & 0.241 $\pm$ 0.003 & 100 & 1768 \\
+YOLOv5s & E & 4 & 0.4821 $\pm$ 0.0022 & 0.240 $\pm$ 0.001 & 104 & 1837 \\
+YOLOv5s & HSV & 4 & 0.4436 $\pm$ 0.0131 & 0.223 $\pm$ 0.006 & 94 & -- \\
+YOLOv5s & H_v2 & 4 & 0.4789 $\pm$ 0.0096 & 0.241 $\pm$ 0.007 & 104 & -- \\
+YOLOv5s & H_v2_active & 4 & 0.4678 $\pm$ 0.0046 & 0.232 $\pm$ 0.002 & 94 & 2462 \\
+YOLOv5s & H_v2_active-nomask & 4 & 0.4746 $\pm$ 0.0048 & 0.236 $\pm$ 0.003 & 92 & -- \\
+YOLOv5s & CalibManifold_Aug & 4 & 0.4464 $\pm$ 0.0103 & 0.223 $\pm$ 0.007 & 107 & -- \\
+RT-DETR-L & O & 4 & 0.6051 $\pm$ 0.0090 & 0.337 $\pm$ 0.006 & 294 & -- \\
+RT-DETR-L & S & 4 & 0.6127 $\pm$ 0.0110 & 0.336 $\pm$ 0.011 & 337 & -- \\
+RT-DETR-L & L & 3 & 0.6092 $\pm$ 0.0197 & 0.331 $\pm$ 0.012 & 298 & -- \\
+RT-DETR-L & X & 3 & 0.6179 $\pm$ 0.0154 & 0.344 $\pm$ 0.014 & 292 & -- \\
+RT-DETR-L & H & 4 & 0.6153 $\pm$ 0.0080 & 0.342 $\pm$ 0.005 & 298 & -- \\
+RT-DETR-L & E & 3 & 0.6125 $\pm$ 0.0077 & 0.339 $\pm$ 0.005 & 304 & -- \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\par\smallskip\footnotesize Mean $\pm$ sd over seeds; $\tau$ locked on val at recall 0.781 for the last column.
 \end{table*}

@@ -1,0 +1,501 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newif\ifblind
+\ifdefined\BLIND\blindtrue\else\blindfalse\fi
+\ifblind
+\hypersetup{pdfauthor={},pdftitle={Disentangling Photometric Rendering from Domain Shift in Wireless Capsule Endoscopy Lesion Detection}}
+\else
+\hypersetup{pdfauthor={Yihao Wen},pdftitle={Disentangling Photometric Rendering from Domain Shift in Wireless Capsule Endoscopy Lesion Detection}}
+\fi
+
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+
+\emergencystretch=2em
+
+\begin{document}
+
+\title{Disentangling Photometric Rendering from Domain Shift in Wireless Capsule Endoscopy Lesion Detection}
+\titlerunning{Photometric Rendering vs.\ Domain Shift in WCE Detection}
+
+\ifblind
+\author{Anonymous Author(s)}
+\authorrunning{Anonymous}
+\institute{Anonymous Institution}
+\else
+\author{Yihao Wen\thanks{Corresponding author. Code and benchmark assets: \url{https://github.com/wenyihao239-alt/wce-color-contrast}}}
+\authorrunning{Y. Wen}
+\institute{Independent Researcher}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Colour calibration and contrast enhancement are widely applied to wireless capsule endoscopy (WCE) images, but their effect on lesion detectors is confounded by training-domain mismatch. We present a cluster-isolated, three-to-four-seed, dual-architecture benchmark on SEE-AI (18,481 frames; 23,033 boxes) across six renderings, soft-masked local Laplacian enhancement, and three augmentation controls. In-domain differences among the six renderings remain within seed variance (YOLOv5s AP\textsubscript{50} range 0.0036); cross-rendering mismatch causes 57--67\% collapse, while frozen EndoViT probes stay nearly invariant (AUROC spread 0.005) and DINOv2 remains discriminative but less stable (0.824--0.899). Input-side Lab quantile alignment nearly preserves in-domain accuracy and recovers most of the cross-rendering loss, but fails on high-frequency CLAHE. Per-epoch \textsf{Manifold-Dyn} recovers most of the in-domain penalty introduced by static \textsf{Manifold-Aug} (AP\textsubscript{50} 0.468 vs.\ 0.446) while reaching 0.453 off-diagonal AP. A 63-point grid yields only one point with $V_{\text{detail}}\ge1.25$ under median $\Delta E_{00}\le2.5$ and lesion p95 $\le5.0$ (maximum 1.254), and matched-sensitivity analysis shows that fixed thresholds invert cross-architecture false-positive rankings. These results separate photometric rendering effects from detector domain shift and delimit when colour adaptation is safe within the tested rendering family.
+\end{abstract}
+
+\keywords{Wireless capsule endoscopy \and Colour calibration \and Contrast enhancement \and Domain shift \and Lesion detection \and Test-time alignment}
+
+\section{Introduction}
+Wireless capsule endoscopy (WCE) captures 50,000--80,000 frames per small-bowel examination, where healthy mucosa dominates reading time and inflammatory or vascular lesions---such as erythema, erosions, angiodysplasia, and bleeding---differ from background tissue by subtle chromatic and textural cues~\cite{song2016,kim2018}. Because capsule optics, automatic exposure, and proprietary camera processing distort tissue appearance, colour characterisation and correction pipelines have been proposed to improve colour reproduction~\cite{watine2023}. Subsequent detection studies on colour-corrected datasets, however, observed mixed accuracy changes alongside altered box sizes and false-positive (FP) rates without isolating whether those effects stem from intrinsic image-information changes or from mismatch with a detector's training rendering~\cite{agossou2025}.
+
+Concurrently, unconstrained contrast enhancement (e.g., CLAHE or generic sharpening) can amplify specular highlights, bile, and mucosal folds, potentially inflating normal-frame false alarms~\cite{zuiderveld1994}. In addition, conventional evaluation practices often rely on single random seeds, early stopping, or a single fixed confidence threshold, which can obscure small rendering effects or invert false-positive comparisons between heterogeneous detector architectures.
+
+To resolve these confounds, we construct a strictly controlled, common-source benchmark on SEE-AI~\cite{yokote2024} and make four contributions:
+\begin{enumerate}
+    \item \textbf{Controlled decoupling of rendering and domain shift:} Using imaging-cluster splits (not verified procedure-level splits), three to four random seeds, fixed-epoch training, and two heterogeneous architectures (CNN-based YOLOv5s and Transformer-based RT-DETR-L), we show that in-domain differences across six colour/contrast renderings fall within seed noise, whereas cross-rendering mismatch causes 57--67\% AP\textsubscript{50} collapse. Frozen foundation-model probes separate the two effects: EndoViT remains nearly invariant across renderings (spread 0.005), while general-domain DINOv2 remains discriminative (>0.82 AUROC) with a 7.5\% spread---both contrasting sharply with the 57--67\% detector collapse. This indicates that the collapse reflects detector domain/statistics shift rather than loss of patch-level linearly decodable lesion-vs-normal discriminability.
+    \item \textbf{Complementary cross-rendering remedies and their boundaries:} Under a uniform protocol with a same-domain safety gate, we benchmark four retraining-free test-time adaptation (TTA) methods and find that input-side 1D Lab quantile alignment is the only tested method that nearly preserves in-domain accuracy while recovering over half of cross-rendering drops and shrinking multi-seed variance by an order of magnitude on invertible photometric shifts; it fails on high-frequency CLAHE. At training time, physically constrained calibration-manifold augmentation (\textsf{Manifold-Aug}) achieves retention 1.00 (vs.\ 0.67 for baseline \textsf{S}) in contrast to standard \textsf{HSV-Aug}, which significantly degrades bleeding detection (Holm $p < 0.001$); per-epoch online sampling (\textsf{Manifold-Dyn}) recovers most of the static in-domain penalty (AP\textsubscript{50} 0.468 vs.\ 0.446) while retaining 0.97 of off-diagonal accuracy and reaching the highest absolute cross-rendering AP among augmentation controls (0.453).
+    \item \textbf{Empirical reference-deviation--detail boundary and mask audit:} Only one of 63 full-resolution grid points reaches $V_{\text{detail}}\ge1.25$ with median $\Delta E_{00}\le2.5$ and lesion p95 $\le5.0$; no point reaches $V_{\text{detail}}\ge1.30$ (empirical maximum 1.254). A 600-box mask audit (3.7\% mean lesion occlusion) combined with a mask-free ablation is consistent with soft-mask degradation arising from boundary artefacts rather than lesion occlusion.
+    \item \textbf{Methodological benchmark standards:} We demonstrate that fixed confidence thresholds invert cross-architecture normal-frame FP rankings (RT-DETR-L has $\sim 3\times$ more FPs at $\text{conf}=0.24$, yet 4--6$\times$ fewer FPs at matched recall 0.781), establishing equal-sensitivity FROC and dual-endpoint intersection-union testing (IUT) as essential reporting practices.
+\end{enumerate}
+
+\section{Related Work}
+\textbf{WCE and AI-based lesion detection.}
+Capsule endoscopy is a patient-friendly small-bowel examination, but frame-level reading remains labour-intensive~\cite{song2016,kim2018}. Public benchmarks such as SEE-AI~\cite{yokote2024} and Kvasir-Capsule~\cite{smedsrud2021} have enabled reproducible deep-learning studies, and systematic reviews report high pooled sensitivity for lesion detection~\cite{soffer2020,trasolini2020}; real-world AI-assisted reading workflows have also been described~\cite{ohara2023}. Early computer-assisted bleeding detection established colour as a dominant cue for vascular lesions~\cite{figueiredo2013}. These studies optimise accuracy on a fixed rendering without separating rendering effects from detector shift.
+
+\textbf{Colour correction and enhancement.}
+Colour-reproduction pipelines for capsule endoscopy aim at device-independent tissue appearance~\cite{watine2023}, and a recent controlled study examined how colour correction changes pathology detection~\cite{agossou2025}. Relative to that single comparison, we add photometric decomposition, train--test decoupling, TTA comparison, and dynamic manifold training. Enhancement methods range from stochastic colour/contrast models~\cite{mohammed2018} and classical colour transfer~\cite{reinhard2001} to CLAHE~\cite{zuiderveld1994} and local Laplacian filtering~\cite{paris2011,aubry2014}. Perceptual colour differences are commonly measured in CIELAB with the CIEDE2000 formula~\cite{luo2001,sharma2005}.
+
+\textbf{Domain shift and test-time adaptation.}
+Distribution shift is a central obstacle in medical imaging, and domain-generalisation methods typically require retraining~\cite{zhou2022}. Test-time adaptation instead updates normalisation statistics or inputs at inference~\cite{liang2024}; representative families include adaptive batch normalisation~\cite{li2018}, test-time normalisation~\cite{lim2023}, and covariate-shift adaptation~\cite{schneider2020}. We evaluate whether these families preserve in-domain accuracy while repairing photometric cross-rendering shift, and we include a simple input-side Lab quantile alignment as a colour-space baseline.
+
+\textbf{Detectors and frozen probes.}
+We use a CNN detector from the YOLO family~\cite{redmon2017,jocher2020} and a Transformer detector, RT-DETR~\cite{zhao2024}, to avoid architecture-specific conclusions. To test whether image information survives rendering changes independently of detector heads, we use frozen DINOv2~\cite{oquab2024} and EndoViT~\cite{batic2024} features with linear probes.
+
+\textbf{Evaluation methodology.}
+Lesion detection is a multiple-localisation problem, for which free-response ROC analysis is the appropriate operating-point tool~\cite{chakraborty1989}. We pair it with imaging-cluster bootstrap resampling~\cite{efron1993}, Holm correction across the condition family~\cite{holm1979}, and a joint superiority-and-non-inferiority IUT~\cite{berger1982} so that a condition must demonstrate both superior false-positive control and non-inferior sensitivity before being called safe.
+
+\section{Materials and Methods}
+
+\subsection{Dataset and Leakage-Controlled Partition}
+All experiments use the SEE-AI PillCam SB3 dataset~\cite{yokote2024}: 18,481 frames with 23,033 bounding-box annotations across 12 lesion classes (angiodysplasia, erosion, stenosis, lymphangiectasia, lymph-follicle, submucosal tumour, polyp-like lesion, bleeding, diverticulum, erythema/redness, foreign body, and vein) plus 6,161 normal frames. To reduce near-duplicate leakage, frames are grouped into 13,408 imaging clusters by a conservative perceptual rule (64-bit dHash Hamming distance $\le 8$ AND HSV-histogram cosine similarity $\ge 0.98$, restricted to filename-index gaps $\le 200$ to avoid transductive chaining); clusters, not frames, are then assigned wholesale to splits, so no cluster crosses splits. The index-gap restriction deliberately limits chaining and leaves 303 exact dHash matches between train and test, which we quantify below. The resulting splits contain train (12,936 images; 15,322 boxes; 4,661 normal), validation (2,773 images; 3,751 boxes; 777 normal), and test (2,772 images; 3,960 boxes; 723 normal; 2,011 clusters). All renderings are generated deterministically from identical source frames and stored as lossless PNGs. The public release contains no verified procedure/examination identifier, so this is an imaging-cluster split rather than a procedure-level split.
+
+\subsection{Rendering Conditions, Soft-Masked FLLF, and Augmented Training}
+Let $(L_o, a_o, b_o)$ denote the working-space coordinates of the uncorrected source frame \textsf{O} and $(L_c, a_c, b_c)$ denote the calibrated reference \textsf{S} (fitted as a surrogate colour-correction transform to published corrected training pairs). We construct six pixel-aligned base renderings:
+\begin{itemize}
+    \item \textsf{O} ($\lambda=0, \eta=0$): original uncorrected frame;
+    \item \textsf{S} ($\lambda=1, \eta=1$): calibrated baseline rendering;
+    \item \textsf{L} ($\lambda=1, \eta=0$): calibrated lightness with original chroma;
+    \item \textsf{X} ($\lambda=0, \eta=1$): original lightness with calibrated chroma;
+    \item \textsf{H} ($\lambda=0.75, \eta=1.0$): joint linear lightness--chroma blend between \textsf{O} and \textsf{S} with no spatial detail filter;
+    \item \textsf{E}: calibrated \textsf{S} followed by CLAHE on the $L^*$ channel ($\text{clipLimit}=1.0$)~\cite{zuiderveld1994}.
+\end{itemize}
+
+To evaluate constrained spatial detail enhancement, we introduce the \textsf{D-mild} family combining specular-highlight/bile/field-of-view soft masking with masked release and a vectorised Fast Local Laplacian Filter (FLLF~\cite{paris2011,aubry2014}; $N=16$ reference levels, 5 pyramid scales, $\beta=1.0$ to suppress large-edge halos). Three variants are tested: mild soft-masked \textsf{D-mild} ($\Delta E_{00} \approx 1.0$), edge-of-budget \textsf{D-FLLF} ($\lambda=0.85, \eta=0.90, \alpha_{\text{llf}}=0.45, \sigma_r=0.12$; $V_{\text{detail}} = 1.83\times$, lesion p95 $\Delta E_{00} = 4.87$), and \textsf{D-FLLF-nm} (identical FLLF parameters with the soft mask removed).
+
+We further evaluate three training-time augmentation controls on YOLOv5s. Standard random colour jitter (\textsf{HSV-Aug}) is the generic baseline. Physically constrained static \textsf{Manifold-Aug} samples $\lambda \sim \mathcal{U}(0,1)$, $\eta \sim \mathcal{U}(0.3,1)$, and a row-normalised $3\times 3$ colour-correction-matrix perturbation (diagonal $\sigma=0.04$, off-diagonal $\sigma=0.02$) once offline per training image. Dynamic \textsf{Manifold-Dyn} instead resamples the same physical parameters online inside the dataset loader at every epoch: for each training image, with probability $p=0.8$ it draws fresh $\lambda$, $\eta$, and CCM perturbation at load time and blends the source \textsf{O} and calibrated \textsf{S} frames accordingly, otherwise it uses \textsf{S}; validation and test sets remain fixed to \textsf{S}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_renderings_mask.pdf}
+\caption{Shared rendering conditions and soft-mask lesion occlusion audit on SEE-AI.}
+\label{fig:conditions}
+\end{figure}
+
+\subsection{Detectors, Retraining-Free TTA, Probes, and Statistical Protocol}
+We train two heterogeneous detector families across the available seeds (42, 1024, 2025, 3407; RT-DETR L/X/E use three seeds) with early stopping disabled (\texttt{patience=0}) and colour/mosaic/mixup augmentations turned off for controlled photometric isolation:
+\begin{itemize}
+    \item \textbf{YOLOv5s}~\cite{jocher2020} (CNN + BatchNorm + NMS): $576\times 576$, batch 64, 100 epochs, SGD with cosine schedule, EMA final checkpoint.
+    \item \textbf{RT-DETR-L}~\cite{zhao2024} (Transformer + LayerNorm + NMS-free): COCO-pretrained, $640\times 640$, batch 32, 50 epochs, AdamW ($\text{lr}=10^{-4}$) with AMP.
+\end{itemize}
+All inference exports raw detections at $\text{conf}=0.001$ (NMS $\text{IoU}=0.6$, $\text{max\_det}=300$, timeout truncation disabled) for uniform offline scoring. We report both $\text{conf}=0.24$ and validation-locked equal-sensitivity operating points.
+
+For retraining-free cross-rendering repair, we compare four zero-gradient TTA methods under a same-domain safety criterion (negative AP\textsubscript{50} degradation $\le 0.005$ on calibrated \textsf{S}/\textsf{H} and $-0.006$ on \textsf{O}): test-time BatchNorm mixing (TTN~\cite{lim2023}), shallow-layer AdaBN~\cite{li2018}, global activation quantile recalibration (Global AQR~\cite{mehrbod2026}), and input-side 1D CIE $L^*a^*b^*$ quantile alignment (monotonically remapping target test quantiles to training-domain quantiles prior to inference). Target quantiles are estimated from a buffer of $N_{\text{target}}$ unlabeled target frames (per-channel 64-point quantiles); in deployment this buffer can be the opening frames of a single examination. To decouple representation quality from detector heads, we extract 300 lesion and 300 normal patches per rendering and evaluate frozen DINOv2~\cite{oquab2024} and EndoViT~\cite{batic2024} linear probes on the validation split.
+
+Statistical comparisons resample at the imaging-cluster level (paired bootstrap, $B=1{,}000$--$2{,}000$) with Holm--Bonferroni correction across the 11-condition family~\cite{efron1993,holm1979}; confidence intervals are seed-42 cluster-bootstrap intervals, seed-level variability is reported separately as mean $\pm$ SD in Table~\ref{tab:indomain}, and Table~\ref{tab:stats} reports raw $p_{\text{IUT}}$ (all 11 contrasts yield Holm-adjusted $p_{\text{IUT}}=1.000$). Following our pre-specified IUT~\cite{berger1982}, thresholds are locked on validation to match \textsf{S}'s sensitivity ($\text{recall}=0.498$ at $\text{conf}=0.24$), requiring both: (a) 95\% CI upper bound of normal-frame FP ratio ($\text{cond}/\textsf{S}$) $< 1.0$, and (b) 95\% CI lower bound of lesion-frame sensitivity difference ($\text{cond}-\textsf{S}$) $> -0.02$.
+
+\section{Results}
+
+\subsection{In-Domain Performance Across Dual Architectures}
+Table~\ref{tab:indomain} summarises matched-domain performance. Across the six standard renderings (\textsf{O}--\textsf{E}), four-seed YOLOv5s test AP\textsubscript{50} spans only 0.480--0.483 (range 0.0036, smaller than \textsf{S}'s seed SD of 0.0079), with 96--106 normal-frame FPs at $\text{conf}=0.24$. RT-DETR-L exhibits the same photometric invariance (0.605--0.618) at roughly $+0.13$ higher AP\textsubscript{50}. The static augmented-training controls lose in-domain AP\textsubscript{50} (\textsf{HSV-Aug}: 0.444; \textsf{Manifold-Aug}: 0.446), while \textsf{Manifold-Dyn} reaches 0.468. For spatial enhancement, mild \textsf{D-mild} is within seed noise of \textsf{S} (0.479 vs.\ 0.480) with higher FP (104 vs.\ 96), while strong FLLF (\textsf{D-FLLF}) drops to 0.468; removing the soft mask (\textsf{D-FLLF-nm}) improves both AP\textsubscript{50} (0.475) and FP (92 vs.\ 94).
+
+\begin{table}[t]
+\centering
+\caption{In-domain test performance on SEE-AI (2,772 test frames; 723 normal frames). AP values are mean $\pm$ SD over available seeds. Fixed-threshold normal-frame FP is reported at $\text{conf}=0.24$.}
+\label{tab:indomain}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Condition & Architecture & Seeds & Test AP\textsubscript{50} (mean $\pm$ SD) & Normal FP (/723) \\
+\midrule
+\textsf{O} (original) & YOLOv5s & 4 & $0.480 \pm 0.004$ & 106 \\
+\textsf{S} (calibrated) & YOLOv5s & 4 & $0.480 \pm 0.008$ & 96 \\
+\textsf{L} (lightness only) & YOLOv5s & 4 & $0.482 \pm 0.005$ & 103 \\
+\textsf{X} (chroma only) & YOLOv5s & 4 & $0.481 \pm 0.006$ & 102 \\
+\textsf{H} (linear blend) & YOLOv5s & 4 & $\mathbf{0.483} \pm 0.005$ & 100 \\
+\textsf{E} (\textsf{S} + CLAHE) & YOLOv5s & 4 & $0.482 \pm 0.002$ & 104 \\
+\textsf{D-mild} (soft mask, mild) & YOLOv5s & 4 & $0.479 \pm 0.010$ & 104 \\
+\textsf{D-FLLF} (FLLF + mask) & YOLOv5s & 4 & $0.468 \pm 0.005$ & 94 \\
+\textsf{D-FLLF-nm} & YOLOv5s & 4 & $0.475 \pm 0.005$ & \textbf{92} \\
+\textsf{HSV-Aug} & YOLOv5s & 4 & $0.444 \pm 0.013$ & 94 \\
+\textsf{Manifold-Aug} & YOLOv5s & 4 & $0.446 \pm 0.010$ & 107 \\
+\textsf{Manifold-Dyn} & YOLOv5s & 4 & $0.468 \pm 0.007$ & 99 \\
+\midrule
+\textsf{O} (original) & RT-DETR-L & 4 & $0.605 \pm 0.009$ & 294 \\
+\textsf{S} (calibrated) & RT-DETR-L & 4 & $0.613 \pm 0.011$ & 337 \\
+\textsf{L} (lightness only) & RT-DETR-L & 3 & $0.609 \pm 0.020$ & 298 \\
+\textsf{X} (chroma only) & RT-DETR-L & 3 & $\mathbf{0.618} \pm 0.015$ & \textbf{292} \\
+\textsf{H} (linear blend) & RT-DETR-L & 4 & $0.615 \pm 0.008$ & 298 \\
+\textsf{E} (\textsf{S} + CLAHE) & RT-DETR-L & 3 & $0.613 \pm 0.008$ & 304 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Duplicate-frame sensitivity.}
+The cluster rule is conservative rather than absolute: 303 test frames are exact dHash matches to a training frame, and 1,099 are within Hamming distance 2. Recomputing AP\textsubscript{50} after removing exact duplicates changed the seed-42 checkpoints from 0.4683 to 0.4702 (\textsf{S}), 0.4885 to 0.4898 (\textsf{H}), 0.4638 to 0.4657 (\textsf{D-FLLF}), and 0.6093 to 0.6082 (RT-DETR-L \textsf{S}); removing all $\le$2-bit matches gave 0.4639, 0.4799, 0.4539, and 0.5912, respectively. Equal-sensitivity normal-frame FP per image changed by at most 0.15, and no ranking or conclusion changed.
+
+\subsection{Cross-Rendering Collapse, Frozen Probes, and Manifold Trade-Off}
+When evaluated on mismatched renderings, both architectures suffer steep off-diagonal drops (Fig.~\ref{fig:decoupling} and Table~\ref{tab:cross}). On uncorrected \textsf{O}, \textsf{S}-trained models fall from 0.480 to 0.190 (YOLOv5s) and from 0.613 to 0.200 (4-seed RT-DETR-L). Lightness mismatch (\textsf{S}$|$\textsf{X}: 0.244 YOLO / 0.291 RT) is substantially more damaging than chroma mismatch (\textsf{S}$|$\textsf{L}: 0.369 / 0.489). Frozen foundation-model probes separate the two effects. Under cluster-isolated cross-validation, EndoViT remains nearly invariant across all six renderings (0.990--0.995; spread 0.005), whereas general-domain DINOv2 remains discriminative (>0.82 AUROC) but shows a 7.5\% spread (0.824--0.899). The earlier image-level split gave 0.975--0.981 for DINOv2, indicating that near-duplicate leakage inflated its absolute level; the clean probe uses cluster GroupKFold, in-pipeline scaling, and stratified sampling. Both probes contrast sharply with the 57--67\% detector collapse, so the collapse reflects detector-level domain shift rather than loss of patch-level linearly decodable lesion-vs-normal discriminability.
+
+Table~\ref{tab:cross} reveals a sharp dichotomy between augmentation strategies. Clean \textsf{S} retains only 67\% of its accuracy off-diagonal (mean 0.322). Standard \textsf{HSV-Aug} loses in-domain accuracy without fixing domain shift (retention 0.78; \textsf{O} = 0.272). By contrast, \textsf{Manifold-Aug} raises off-diagonal AP\textsubscript{50} to 0.444 ($+0.122$ over \textsf{S}; retention 1.00), outperforming \textsf{S} on every unseen rendering (including \textsf{O}: $0.190 \to 0.432$) at a $-0.033$ in-domain trade-off. This retention is relative to its own lower in-domain AP\textsubscript{50} and comes with more normal-frame FPs (107 vs.\ 96), so it is a robustness--operating-point trade-off rather than a free gain.
+
+Dynamic per-epoch sampling (\textsf{Manifold-Dyn}) recovers most of the in-domain penalty introduced by static \textsf{Manifold-Aug}: in-domain AP\textsubscript{50} is $0.468 \pm 0.007$ (vs.\ 0.446 for static) with 99 normal-frame FPs, while the off-diagonal mean rises to 0.453 (retention 0.97). It improves every rendering over static \textsf{Manifold-Aug} (\textsf{O}: 0.450 vs.\ 0.432; \textsf{E}: 0.429 vs.\ 0.419) and remains far above baseline \textsf{S} (off-diagonal 0.322, retention 0.67). Under the joint superiority-and-non-inferiority criterion it does not pass either endpoint (FP ratio 1.146 [0.895, 1.478]; $\Delta$Sens $-0.010$ [$-0.022, +0.004$]; $p=0.870$), and its $\Delta$AP\textsubscript{50} vs.\ \textsf{S} is $-0.003$ [$-0.021, +0.014$] (Holm 1.000); dynamic sampling thus recovers most of \textsf{S}'s in-domain accuracy while delivering the best absolute cross-rendering AP among augmentation controls.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_decoupling.pdf}
+\caption{Decoupling image information from detector domain shift across architectures. Panel (c) reports cluster-isolated linear-probe AUROC.}
+\label{fig:decoupling}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Cross-rendering test AP\textsubscript{50} with uniform multi-seed means. Off-diagonal mean averages all non-matched columns in \{\textsf{O}, \textsf{S}, \textsf{L}, \textsf{X}, \textsf{H}, \textsf{E}\}; Retention $=$ off-diagonal mean / own in-domain. For \textsf{D-mild} and \textsf{D-FLLF} the training rendering is not among the six columns, so all six cells are off-diagonal; \textsf{Manifold-Dyn} trains on augmented \textsf{S}, so its \textsf{S} column is the matched cell and is excluded from its off-diagonal mean.}
+\label{tab:cross}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccccc}
+\toprule
+Model & Train & \textsf{O} & \textsf{S} & \textsf{L} & \textsf{X} & \textsf{H} & \textsf{E} & Own & Off & Ret. \\
+\midrule
+YOLOv5s & \textsf{S} & 0.190 & \textbf{0.480} & 0.369 & 0.244 & 0.433 & 0.373 & 0.480 & 0.322 & 0.67 \\
+YOLOv5s & \textsf{D-mild} & 0.180 & 0.459 & 0.363 & 0.246 & 0.443 & 0.393 & 0.479 & 0.347 & 0.73 \\
+YOLOv5s & \textsf{D-FLLF} & 0.269 & 0.399 & 0.337 & 0.332 & 0.430 & 0.445 & 0.468 & 0.369 & 0.79 \\
+YOLOv5s & \textsf{HSV-Aug} & 0.272 & 0.443 & 0.335 & 0.335 & 0.435 & 0.348 & 0.444 & 0.345 & 0.78 \\
+YOLOv5s & \textsf{Manifold-Aug} & 0.432 & 0.446 & 0.447 & 0.458 & 0.465 & 0.419 & 0.446 & 0.444 & \textbf{1.00} \\
+YOLOv5s & \textsf{Manifold-Dyn} & \textbf{0.450} & 0.468 & \textbf{0.456} & \textbf{0.459} & \textbf{0.469} & 0.429 & 0.468 & \textbf{0.453} & 0.97 \\
+RT-DETR-L & \textsf{O} & \textbf{0.605} & 0.234 & 0.355 & 0.403 & 0.320 & 0.312 & 0.605 & 0.371 & 0.61 \\
+RT-DETR-L & \textsf{S} & 0.200 & \textbf{0.613} & 0.489 & 0.291 & 0.575 & 0.465 & 0.613 & 0.439 & 0.72 \\
+RT-DETR-L & \textsf{H} & 0.297 & 0.602 & 0.509 & 0.446 & \textbf{0.615} & 0.521 & 0.615 & 0.498 & 0.81 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Retraining-Free Test-Time Adaptation Comparison}
+Table~\ref{tab:tta} compares four retraining-free TTA methods on YOLOv5s under the same protocol. TTN, shallow AdaBN, and Global AQR lose 0.020--0.060 AP\textsubscript{50} on matched domains (e.g., \textsf{S}$\to$\textsf{S}: 0.468 $\to$ 0.408/0.430/0.432). Input-side 1D Lab alignment is the only method within 0.006 of no-TTA (\textsf{O}$\to$\textsf{O}: $-0.006$; \textsf{S}$\to$\textsf{S}: $-0.004$; \textsf{H}$\to$\textsf{H}: $-0.002$) and gives the largest recovery on every invertible shift (\textsf{O}$\to$\textsf{S}: 0.317 vs.\ 0.184; \textsf{S}$\to$\textsf{O}: 0.349 vs.\ 0.182; \textsf{S}$\to$\textsf{X}: 0.363 vs.\ 0.252; \textsf{H}$\to$\textsf{O}: 0.421 vs.\ 0.287). On \textsf{S}$\to$\textsf{O}, a 30-frame buffer reaches 0.342 vs.\ 0.349 with all target frames. On high-frequency CLAHE (\textsf{H}$\to$\textsf{E}) all four methods degrade (0.420 $\to$ 0.388--0.410), defining the boundary of global photometric adaptation.
+
+On 4-seed RT-DETR-L (Fig.~\ref{fig:remedies}), input-side Lab alignment yields even larger gains and compresses cross-domain seed variance by an order of magnitude: \textsf{S}$|$\textsf{O} rises from $0.200 \pm 0.073$ to $0.451 \pm 0.003$, \textsf{H}$|$\textsf{O} from $0.297 \pm 0.143$ to $0.546 \pm 0.013$, \textsf{S}$|$\textsf{X} from $0.291 \pm 0.031$ to $0.457 \pm 0.021$, and \textsf{S}$|$\textsf{E} from $0.465 \pm 0.024$ to $0.545 \pm 0.008$, while preserving same-domain stability (\textsf{O}$|$\textsf{O}: $+0.002$, \textsf{S}$|$\textsf{S}: $0.000$, \textsf{H}$|$\textsf{H}: $-0.003$) and reproducing the CLAHE boundary on \textsf{H}$|$\textsf{E} ($0.521 \to 0.479$).
+
+\begin{table}[t]
+\centering
+\caption{Retraining-free TTA comparison on YOLOv5s (seed 42, strict test AP\textsubscript{50}). Top block: same-domain safety gate ($\le 0.005$ on \textsf{S}/\textsf{H}; $-0.006$ on \textsf{O}). Bottom block: cross-rendering pairs.}
+\label{tab:tta}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Train $\to$ Test & Zero-Adapt & TTN & Shallow AdaBN & Global AQR & Input Lab \\
+\midrule
+\textsf{O} $\to$ \textsf{O} & 0.478 & 0.428 & 0.437 & 0.445 & \textbf{0.472} \\
+\textsf{S} $\to$ \textsf{S} & 0.468 & 0.408 & 0.430 & 0.432 & \textbf{0.464} \\
+\textsf{H} $\to$ \textsf{H} & 0.488 & 0.435 & 0.467 & 0.459 & \textbf{0.486} \\
+\midrule
+\textsf{O} $\to$ \textsf{S} & 0.184 & 0.258 & 0.222 & 0.166 & \textbf{0.317} \\
+\textsf{S} $\to$ \textsf{O} & 0.182 & 0.289 & 0.266 & 0.202 & \textbf{0.349} \\
+\textsf{S} $\to$ \textsf{X} & 0.252 & 0.314 & 0.310 & 0.266 & \textbf{0.363} \\
+\textsf{H} $\to$ \textsf{O} & 0.287 & 0.362 & 0.383 & 0.294 & \textbf{0.421} \\
+\textsf{H} $\to$ \textsf{E} & \textbf{0.420} & 0.388 & 0.410 & 0.408 & 0.394 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_remedies.pdf}
+\caption{Complementary cross-rendering remedies: deployment-side Lab alignment and training-side calibration-manifold augmentation.}
+\label{fig:remedies}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Colour-space and channel ablation for input-side alignment (YOLOv5s, seed 42; $Q=64$, $N_{\text{ref}}=300$). Values are test AP\textsubscript{50}. The same-domain rows show the $\le 0.005$ safety gate; bold marks the best cross-domain method per pair.}
+\label{tab:labablate}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Pair & No TTA & RGB & HSV & Lab (full) & Lab $L$ only & Lab $ab$ only \\
+\midrule
+\textsf{S}$\to$\textsf{S} & \textbf{0.468} & 0.463 & 0.463 & 0.464 & 0.465 & 0.467 \\
+\textsf{H}$\to$\textsf{H} & \textbf{0.488} & 0.482 & 0.486 & 0.486 & 0.486 & 0.485 \\
+\midrule
+\textsf{S}$\to$\textsf{O} & 0.182 & 0.266 & 0.226 & \textbf{0.349} & 0.243 & 0.250 \\
+\textsf{S}$\to$\textsf{X} & 0.252 & 0.260 & 0.233 & \textbf{0.363} & 0.363 & 0.249 \\
+\textsf{H}$\to$\textsf{O} & 0.287 & 0.314 & 0.274 & \textbf{0.421} & 0.338 & 0.320 \\
+\textsf{H}$\to$\textsf{E} & 0.420 & 0.403 & 0.404 & 0.394 & 0.395 & \textbf{0.420} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:labablate} isolates the mechanism behind input-side alignment. On invertible photometric shifts, full Lab alignment is strongest (\textsf{S}$\to$\textsf{O} $+0.167$; \textsf{S}$\to$\textsf{X} $+0.112$; \textsf{H}$\to$\textsf{O} $+0.134$), whereas RGB and HSV help much less and $ab$-only is consistently weak. $L$-only matches full Lab on \textsf{S}$\to$\textsf{X} but not on \textsf{S}$\to$\textsf{O}, showing that lightness alignment carries most of the gain when the shift is mostly lightness. On CLAHE (\textsf{H}$\to$\textsf{E}) Lab is slightly negative ($-0.025$), locating the high-frequency boundary. The result is not tuned: $Q=16$ gives 0.343 on \textsf{S}$\to$\textsf{O} versus 0.349 at $Q=64$, and $N_{\text{ref}}=500/2000$ stay within 0.004 of $N_{\text{ref}}=300$.
+
+\subsection{Equal-Sensitivity Reversal, Statistical Testing, and Subgroups}
+At $\text{conf}=0.24$, YOLOv5s operates at $\text{recall}=0.498$ whereas RT-DETR-L operates at $\text{recall}=0.781$. When both architectures are locked to $\text{recall}=0.781$ on validation (Fig.~\ref{fig:froc}), test normal-frame FPs invert dramatically: RT-DETR-L produces 319--445 FPs across the six renderings, whereas YOLOv5s rises to 1,768--2,211 FPs (4--6$\times$ higher, and 2,462 for \textsf{D-FLLF}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_froc_reversal.pdf}
+\caption{Equal-sensitivity FROC analysis demonstrating operating-point reversal between architectures.}
+\label{fig:froc}
+\end{figure}
+
+Table~\ref{tab:stats} reports imaging-cluster bootstrap statistical testing on YOLOv5s (seed 42). Under the pre-specified joint superiority-and-non-inferiority criterion, no rendering achieved a statistically significant normal-frame FP reduction with non-inferior lesion sensitivity over \textsf{S} (0/11 conditions). \textsf{Manifold-Aug} is the only condition with a statistically significant in-domain FP increase (ratio 1.483, 95\% CI [1.149, 1.983]). On $\Delta\text{AP}_{50}$ after Holm correction, only the two in-domain augmentation penalties survive (\textsf{HSV-Aug}: $-0.0366$, \textsf{Manifold-Aug}: $-0.0349$, Holm $p=0.022$); the dynamic variant is neutral ($-0.003$, Holm 1.000, IUT $p=0.870$). Across four selected mucosal and vascular lesion categories (erythema/redness, erosion, bleeding, angiodysplasia) (Table~\ref{tab:ibd}), only \textsf{HSV-Aug} on Bleeding survives Holm correction ($\Delta=-0.115$, Holm $p<0.001$), consistent with hue jitter degrading chromatic cues relevant to bleeding; the mechanism is not isolated by this experiment.
+
+\begin{table}[t]
+\centering
+\caption{Imaging-cluster paired bootstrap tests vs.\ calibrated baseline \textsf{S} (YOLOv5s, seed 42). CIs are imaging-cluster bootstrap at seed 42; seed-level variability is reported in Table~\ref{tab:indomain}. Table~\ref{tab:stats} reports raw $p_{\text{IUT}}$ (all 11 contrasts yield Holm-adjusted $p_{\text{IUT}}=1.000$). Because \textsf{S} (seed 42) (0.468) is the lowest of \textsf{S}'s four seeds, seed-42 $\Delta$AP\textsubscript{50} point estimates shift slightly upward relative to Table~\ref{tab:indomain}, yet no positive contrast survives Holm correction.}
+\label{tab:stats}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Condition vs.\ \textsf{S} & $\Delta$AP\textsubscript{50} [95\% CI] & Holm & $\Delta$Sens [95\% CI] & FP Ratio [95\% CI] & $p_{\text{IUT}}$ \\
+\midrule
+\textsf{O} & $+0.0106$ [$-0.0043, +0.0273$] & 0.740 & $-0.012$ [$-0.024, -0.001$] & 1.057 [0.798, 1.393] & 0.688 \\
+\textsf{L} & $+0.0154$ [$-0.0005, +0.0313$] & 0.384 & $-0.010$ [$-0.020, +0.001$] & 0.943 [0.704, 1.200] & 0.315 \\
+\textsf{X} & $+0.0067$ [$-0.0080, +0.0218$] & 1.000 & $-0.010$ [$-0.021, +0.001$] & 0.851 [0.653, 1.069] & 0.092 \\
+\textsf{H} & $+0.0196$ [$+0.0032, +0.0378$] & 0.144 & $-0.003$ [$-0.015, +0.010$] & 0.954 [0.762, 1.179] & 0.346 \\
+\textsf{E} & $+0.0175$ [$+0.0023, +0.0334$] & 0.256 & $+0.001$ [$-0.011, +0.012$] & 1.046 [0.793, 1.338] & 0.649 \\
+\textsf{D-mild} & $+0.0179$ [$+0.0002, +0.0350$] & 0.336 & $+0.003$ [$-0.010, +0.018$] & 1.000 [0.766, 1.246] & 0.522 \\
+\textsf{D-FLLF} & $-0.0045$ [$-0.0192, +0.0111$] & 1.000 & $-0.014$ [$-0.028, -0.002$] & 1.138 [0.931, 1.441] & 0.915 \\
+\textsf{D-FLLF-nm} & $+0.0108$ [$-0.0043, +0.0259$] & 0.740 & $+0.001$ [$-0.014, +0.014$] & 1.092 [0.881, 1.353] & 0.815 \\
+\textsf{HSV-Aug} & $\mathbf{-0.0366}$ [$-0.0603, -0.0147$] & \textbf{0.022} & $-0.003$ [$-0.015, +0.011$] & 1.115 [0.903, 1.373] & 0.852 \\
+\textsf{Manifold-Aug} & $\mathbf{-0.0349}$ [$-0.0569, -0.0121$] & \textbf{0.022} & $+0.003$ [$-0.010, +0.016$] & \textbf{1.483} [1.149, 1.983] & 0.999 \\
+\textsf{Manifold-Dyn} & $-0.0032$ [$-0.0205, +0.0141$] & 1.000 & $-0.010$ [$-0.022, +0.004$] & 1.146 [0.895, 1.478] & 0.870 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-class test AP\textsubscript{50} on four selected mucosal and vascular lesion categories. The bold value is the sole contrast surviving Holm correction ($\Delta=-0.115$, Holm $p<0.001$; 4/4 seeds show lower \textsf{HSV-Aug} Bleeding AP, per-seed $\Delta=0.092$--$0.133$).}
+\label{tab:ibd}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc|cccc}
+\toprule
+ & \multicolumn{4}{c|}{YOLOv5s} & \multicolumn{4}{c}{RT-DETR-L (seed mean)} \\
+Condition & Angio. & Erosion & Bleeding & Redness & Angio. & Erosion & Bleeding & Redness \\
+\midrule
+\textsf{S} & 0.405 & 0.666 & 0.542 & 0.226 & 0.490 & 0.746 & 0.662 & 0.478 \\
+\textsf{O} & 0.420 & 0.658 & 0.548 & 0.246 & 0.481 & 0.743 & 0.637 & 0.514 \\
+\textsf{H} & 0.423 & 0.670 & 0.552 & 0.245 & 0.504 & 0.758 & 0.648 & 0.509 \\
+\textsf{E} & 0.411 & 0.654 & 0.532 & 0.231 & 0.470 & 0.743 & 0.646 & 0.494 \\
+\textsf{D-FLLF} & 0.434 & 0.644 & 0.533 & 0.227 & --- & --- & --- & --- \\
+\textsf{Manifold-Aug} & 0.401 & 0.631 & 0.494 & 0.229 & --- & --- & --- & --- \\
+\textsf{HSV-Aug} & 0.394 & 0.649 & \textbf{0.427} & 0.190 & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Empirical Feasibility Boundary and Mask Audit}
+Across the 63-point full-resolution FLLF grid (all $\Delta E_{00}$ values are reference-relative to surrogate \textsf{S}) (Fig.~\ref{fig:feasible}), global median $\Delta E_{00}$ spanned 0.71--1.57, $V_{\text{detail}}$ spanned 1.07--1.33, and lesion p95 $\Delta E_{00}$ spanned 2.55--8.83, yielding \textbf{1/63 point} meeting $V_{\text{detail}} \ge 1.25$, median $\Delta E_{00} \le 2.5$, and lesion p95 $\le 5.0$ ($\lambda=0.90$, $\alpha=0.45$, $\sigma=0.14$; median $\Delta E_{00}=0.85$, p95 $=4.88$, $V_{\text{detail}}=1.254$); no point reaches 1.30. All 63 points satisfy $\Delta E_{00} \le 2.5$, while only 24 satisfy p95 $\le 5.0$. This is an empirical envelope, not a general impossibility result. In the 600-box mask audit (Fig.~\ref{fig:conditions}), masks covered only 3.7\% of lesion area on average (median 0.0\%, p90 15.5\%), arguing against lesion occlusion and making boundary/mask-transition artefacts the more plausible explanation; 15.2\% of boxes still exceed 10\% masking.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.60\textwidth]{figures/fig5_fllf_frontier.pdf}
+\caption{63-point FLLF feasible-region frontier: 1/63 feasible at $V_{\text{detail}}\ge1.25$, median $\Delta E_{00}\le2.5$, lesion p95 $\le5.0$; maximum $V_{\text{detail}}=1.254$.}
+\label{fig:feasible}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_ibd_subgroups.pdf}
+\caption{Four selected mucosal and vascular lesion categories: AP\textsubscript{50}, highlighting the \textsf{HSV-Aug} bleeding degradation.}
+\label{fig:ibd}
+\end{figure}
+
+\section{Discussion and Conclusion}
+Our findings reframe colour engineering for WCE lesion detection: under matched training and testing, colour/contrast rendering is not an in-domain accuracy lever; within the tested photometric rendering shifts, the dominant operational risk is cross-rendering domain shift. For deployment, input-side 1D Lab quantile alignment provides a cheap, retraining-free safeguard for invertible photometric shifts, while dynamic per-epoch calibration-manifold sampling recovers most of the static variant's in-domain penalty and delivers the best absolute cross-rendering AP among augmentation controls (0.453, retention 0.97). Finally, because strong local detail enhancement violates strict lesion $\Delta E_{00}$ bounds without improving AI detection, human psychophysical studies remain indispensable for defining clinically acceptable enhancement.
+
+Mechanistically, lightness shifts change the global mean and contrast seen by every convolutional channel and perturb batch-normalisation statistics more than chroma rotations that preserve luminance structure. EndoViT keeps patch-level lesion-vs-normal information nearly unchanged (spread 0.005), whereas DINOv2 is less stable (0.075); detectors still collapse by 57--67\%, so the failure lies in detector statistics and decision layers rather than in missing patch-level cues. A global monotonic Lab map can undo invertible tone/chroma shifts but not the local, rank-changing redistribution produced by CLAHE.
+
+For deployment, decouple rendering from inference when the pipeline is known, or calibrate to the deployed rendering; otherwise a buffer of a few tens of frames (30 in our S$\to$O pilot) is practical for the opening segment of one examination. Dynamic manifold sampling should be preferred over one frozen offline rendering.
+
+\textbf{Limitations.}
+(1) All experiments use SEE-AI (PillCam SB3); external validation on other devices and on Kvasir-Capsule remains future work, so the conclusions are conditional on this rendering family.
+(2) Training budgets differed across architectures (640 px / 50 epochs vs.\ 576 px / 100 epochs), so cross-architecture differences represent feasibility evidence rather than controlled architectural superiority.
+(3) Static \textsf{Manifold-Aug} uses offline sampling; the dynamic variant reported in Table~\ref{tab:cross} recovers most of its in-domain penalty, and its equal-sensitivity FP ratio is lower than the static one (1.146 vs.\ 1.483) and not significantly above \textsf{S}.
+(4) Under the original image-level split DINOv2 reached $\sim$0.98 AUROC; the clean cluster-isolated probe gives 0.824--0.899 (spread 0.075), while EndoViT stays at 0.990--0.995 (spread 0.005). The invariance conclusion therefore rests on EndoViT; DINOv2 remains discriminative but not invariant.
+(5) No human observer or ambient-adaptive display evaluation was included in this computational benchmark.
+
+\ifblind
+\textbf{Data and code availability.} SEE-AI is publicly available. Benchmark assets will be released upon publication.
+\else
+\textbf{Data and code availability.} SEE-AI is publicly available. Benchmark assets, tables, and figure scripts are available at \url{https://github.com/wenyihao239-alt/wce-color-contrast}.
+\fi
+
+\begin{thebibliography}{32}
+\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{agossou2025}
+Agossou, B.E., Pedersen, M., Raja, K.B., Vats, A., Floor, P.A.:
+Influence of color correction on pathology detection in capsule endoscopy.
+In: Lecture Notes in Computer Science, vol.~15618, pp.~365--379. Springer (2025).
+\doi{10.1007/978-3-031-88220-3_26}
+\bibitem{aubry2014}
+Aubry, M., Paris, S., Hasinoff, S.W., Kautz, J., Durand, F.:
+Fast local Laplacian filters: theory and applications.
+ACM Trans. Graph. \textbf{33}(5), 167 (2014).
+\doi{10.1145/2629645}
+\bibitem{batic2024}
+Bati\'c, D., Holm, F., \"Ozsoy, E., Czempiel, T., Navab, N.:
+EndoViT: pretraining vision transformers on a large collection of endoscopic images.
+Int. J. Comput. Assist. Radiol. Surg. \textbf{19}(6), 1085--1091 (2024).
+\doi{10.1007/s11548-024-03091-5}
+\bibitem{berger1982}
+Berger, R.L.:
+Multiparameter hypothesis testing and acceptance sampling.
+Technometrics \textbf{24}(4), 295--300 (1982).
+\bibitem{chakraborty1989}
+Chakraborty, D.P.:
+Maximum likelihood analysis of free-response receiver operating characteristic (FROC) data.
+Med. Phys. \textbf{16}(4), 561--568 (1989).
+\doi{10.1118/1.596358}
+\bibitem{efron1993}
+Efron, B., Tibshirani, R.J.:
+An Introduction to the Bootstrap.
+Chapman \& Hall/CRC, New York (1993).
+\doi{10.1007/978-1-4899-4541-9}
+\bibitem{figueiredo2013}
+Figueiredo, I.N., Kumar, S., Leal, C., Figueiredo, P.N.:
+Computer-assisted bleeding detection in wireless capsule endoscopy images.
+Comput. Methods Biomech. Biomed. Eng. Imaging Vis. \textbf{1}(4), 198--210 (2013).
+\doi{10.1080/21681163.2013.796164}
+\bibitem{holm1979}
+Holm, S.:
+A simple sequentially rejective multiple test procedure.
+Scand. J. Stat. \textbf{6}(2), 65--70 (1979).
+\bibitem{jocher2020}
+Jocher, G., et al.:
+YOLOv5 by Ultralytics (2020).
+\url{https://github.com/ultralytics/yolov5}
+\bibitem{kim2018}
+Kim, S.H., Yang, D.H., Kim, J.S.:
+Current status of interpretation of small bowel capsule endoscopy.
+Clin. Endosc. \textbf{51}(4), 329--333 (2018).
+\doi{10.5946/ce.2018.095}
+\bibitem{li2018}
+Li, Y., Wang, N., Shi, J., Hou, X., Liu, J.:
+Adaptive batch normalization for practical domain adaptation.
+Pattern Recognit. \textbf{80}, 109--117 (2018).
+\doi{10.1016/j.patcog.2018.03.005}
+\bibitem{liang2024}
+Liang, J., He, R., Tan, T.:
+A comprehensive survey on test-time adaptation under distribution shifts.
+Int. J. Comput. Vis. \textbf{133}(1), 31--64 (2025).
+\doi{10.1007/s11263-024-02181-w}
+\bibitem{lim2023}
+Lim, H., Kim, B., Choo, J., Choi, S.:
+TTN: a domain-shift aware batch normalization in test-time adaptation.
+In: International Conference on Learning Representations (2023).
+\doi{10.48550/arXiv.2302.05155}
+\bibitem{luo2001}
+Luo, M.R., Cui, G., Rigg, B.:
+The development of the CIE 2000 colour-difference formula: CIEDE2000.
+Color Res. Appl. \textbf{26}(5), 340--350 (2001).
+\doi{10.1002/col.1049}
+\bibitem{mehrbod2026}
+Mehrbod, P., Vianna, P., Nanfack, G., Wolf, G., Belilovsky, E.:
+Test time adaptation using adaptive quantile recalibration.
+In: IEEE/CVF Winter Conference on Applications of Computer Vision (WACV), pp.~5986--5995 (2026).
+\doi{10.1109/WACV61042.2026.00579}
+\bibitem{mohammed2018}
+Mohammed, A.K., Farup, I., Pedersen, M., Hovde, \O., Yildirim Yayilgan, S.:
+Stochastic capsule endoscopy image enhancement.
+J. Imaging \textbf{4}(6), 75 (2018).
+\doi{10.3390/jimaging4060075}
+\bibitem{ohara2023}
+O'Hara, F.J., McNamara, D.:
+Capsule endoscopy with artificial intelligence-assisted technology: real-world usage of a validated AI model for capsule image review.
+Endosc. Int. Open \textbf{11}(10), E970--E975 (2023).
+\doi{10.1055/a-2161-1816}
+\bibitem{oquab2024}
+Oquab, M., Darcet, T., Moutakanni, T., Vo, H., Szafraniec, M., et al.:
+DINOv2: learning robust visual features without supervision.
+Trans. Mach. Learn. Res. (2024).
+\doi{10.48550/arXiv.2304.07193}
+\bibitem{paris2011}
+Paris, S., Hasinoff, S.W., Kautz, J.:
+Local Laplacian filters: edge-aware image processing with a Laplacian pyramid.
+ACM Trans. Graph. \textbf{30}(4), 68 (2011).
+\doi{10.1145/2010324.1964963}
+\bibitem{redmon2017}
+Redmon, J., Farhadi, A.:
+YOLO9000: better, faster, stronger.
+In: IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp.~6517--6525 (2017).
+\doi{10.1109/CVPR.2017.690}
+\bibitem{reinhard2001}
+Reinhard, E., Adhikhmin, M., Gooch, B., Shirley, P.:
+Color transfer between images.
+IEEE Comput. Graph. Appl. \textbf{21}(4), 34--41 (2001).
+\doi{10.1109/38.946629}
+\bibitem{schneider2020}
+Schneider, S., Rusak, E., Eck, L., Bringmann, O., Brendel, W., Bethge, M.:
+Improving robustness against common corruptions by covariate shift adaptation.
+In: Advances in Neural Information Processing Systems (NeurIPS), vol.~33, pp.~11539--11551 (2020)
+\bibitem{sharma2005}
+Sharma, G., Wu, W., Dalal, E.N.:
+The CIEDE2000 color-difference formula: implementation notes, supplementary test data, and mathematical observations.
+Color Res. Appl. \textbf{30}(1), 21--30 (2005).
+\doi{10.1002/col.20070}
+\bibitem{smedsrud2021}
+Smedsrud, P.H., Thambawita, V., Hicks, S.A., Gjestang, H.L., Nedrejord, O.O., et al.:
+Kvasir-Capsule, a video capsule endoscopy dataset.
+Sci. Data \textbf{8}(1), 142 (2021).
+\doi{10.1038/s41597-021-00920-z}
+\bibitem{soffer2020}
+Soffer, S., Klang, E., Shimon, O., Nachmias, N., Eliakim, R., et al.:
+Deep learning for wireless capsule endoscopy: a systematic review and meta-analysis.
+Gastrointest. Endosc. \textbf{92}(4), 831--839.e8 (2020).
+\doi{10.1016/j.gie.2020.04.039}
+\bibitem{song2016}
+Song, H.J., Shim, K.N.:
+Current status and future perspectives of capsule endoscopy.
+Intest. Res. \textbf{14}(1), 21--29 (2016).
+\doi{10.5217/ir.2016.14.1.21}
+\bibitem{trasolini2020}
+Trasolini, R.P., Byrne, M.F.:
+Artificial intelligence and deep learning for small bowel capsule endoscopy.
+Dig. Endosc. \textbf{33}(2), 290--297 (2021).
+\doi{10.1111/den.13896}
+\bibitem{watine2023}
+Watine, L., Floor, P.A., Pedersen, M., Nussbaum, P., Ahmad, B., Hovde, \O.:
+Enhancement of colour reproduction for capsule endoscopy images.
+In: European Workshop on Visual Information Processing (EUVIP), pp.~1--6. IEEE (2023).
+\doi{10.1109/EUVIP58404.2023.10323058}
+\bibitem{yokote2024}
+Yokote, A., Umeno, J., Kawasaki, K., Fujioka, S., Fuyuno, Y., et al.:
+Small bowel capsule endoscopy examination and open access database with artificial intelligence: the SEE-artificial intelligence project.
+DEN Open \textbf{4}(1), e258 (2024).
+\doi{10.1002/deo2.258}
+\bibitem{zhao2024}
+Zhao, Y., Lv, W., Xu, S., Wei, J., Wang, G., et al.:
+DETRs beat YOLOs on real-time object detection.
+In: IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), pp.~16965--16974 (2024).
+\doi{10.1109/CVPR52733.2024.01605}
+\bibitem{zhou2022}
+Zhou, K., Liu, Z., Qiao, Y., Xiang, T., Loy, C.C.:
+Domain generalization: a survey.
+IEEE Trans. Pattern Anal. Mach. Intell. \textbf{45}(4), 4396--4415 (2023).
+\doi{10.1109/TPAMI.2022.3195549}
+\bibitem{zuiderveld1994}
+Zuiderveld, K.:
+Contrast limited adaptive histogram equalization.
+In: Heckbert, P.S. (ed.) Graphics Gems IV, pp.~474--485. Academic Press, San Diego (1994).
+\doi{10.1016/B978-0-12-336156-1.50061-6}
+\end{thebibliography}
+
+\end{document}
