@@ -31,9 +31,9 @@
 \authorrunning{Anonymous}
 \institute{Anonymous Institution}
 \else
-\author{Yihao Wen\thanks{Corresponding author. Code and benchmark assets: \url{https://github.com/wenyihao239-alt/wce-color-contrast}}}
-\authorrunning{Y. Wen}
-\institute{Independent Researcher}
+\author{Yihao Wen\inst{1}\thanks{Corresponding author. Code and benchmark assets: \url{https://github.com/wenyihao239-alt/wce-color-contrast}} \and Jun Zeng\inst{2}}
+\authorrunning{Y. Wen and J. Zeng}
+\institute{Independent Researcher \and Chongqing University of Posts and Telecommunications, Chongqing, China\\ \email{zeng.cqupt@gmail.com}}
 \fi
 
 \maketitle
@@ -59,7 +59,7 @@ To resolve these confounds, we construct a strictly controlled, common-source be
 
 \section{Related Work}
 \textbf{WCE and AI-based lesion detection.}
-Capsule endoscopy is a patient-friendly small-bowel examination, but frame-level reading remains labour-intensive~\cite{song2016,kim2018}. Public benchmarks such as SEE-AI~\cite{yokote2024} and Kvasir-Capsule~\cite{smedsrud2021} have enabled reproducible deep-learning studies, and systematic reviews report high pooled sensitivity for lesion detection~\cite{soffer2020,trasolini2020}; real-world AI-assisted reading workflows have also been described~\cite{ohara2023}. Early computer-assisted bleeding detection established colour as a dominant cue for vascular lesions~\cite{figueiredo2013}. These studies optimise accuracy on a fixed rendering without separating rendering effects from detector shift.
+Capsule endoscopy is a patient-friendly small-bowel examination, but frame-level reading remains labour-intensive~\cite{song2016,kim2018}. Public benchmarks such as SEE-AI~\cite{yokote2024} and Kvasir-Capsule~\cite{smedsrud2021} have enabled reproducible deep-learning studies, and systematic reviews report high pooled sensitivity for lesion detection~\cite{soffer2020}; real-world AI-assisted reading workflows have also been described~\cite{ohara2023}. Early computer-assisted bleeding detection established colour as a dominant cue for vascular lesions~\cite{figueiredo2013}. These studies optimise accuracy on a fixed rendering without separating rendering effects from detector shift.
 
 \textbf{Colour correction and enhancement.}
 Colour-reproduction pipelines for capsule endoscopy aim at device-independent tissue appearance~\cite{watine2023}, and a recent controlled study examined how colour correction changes pathology detection~\cite{agossou2025}. Relative to that single comparison, we add photometric decomposition, train--test decoupling, TTA comparison, and dynamic manifold training. Enhancement methods range from stochastic colour/contrast models~\cite{mohammed2018} and classical colour transfer~\cite{reinhard2001} to CLAHE~\cite{zuiderveld1994} and local Laplacian filtering~\cite{paris2011,aubry2014}. Perceptual colour differences are commonly measured in CIELAB with the CIEDE2000 formula~\cite{luo2001,sharma2005}.
@@ -466,11 +466,6 @@ Song, H.J., Shim, K.N.:
 Current status and future perspectives of capsule endoscopy.
 Intest. Res. \textbf{14}(1), 21--29 (2016).
 \doi{10.5217/ir.2016.14.1.21}
-\bibitem{trasolini2020}
-Trasolini, R.P., Byrne, M.F.:
-Artificial intelligence and deep learning for small bowel capsule endoscopy.
-Dig. Endosc. \textbf{33}(2), 290--297 (2021).
-\doi{10.1111/den.13896}
 \bibitem{watine2023}
 Watine, L., Floor, P.A., Pedersen, M., Nussbaum, P., Ahmad, B., Hovde, \O.:
 Enhancement of colour reproduction for capsule endoscopy images.
