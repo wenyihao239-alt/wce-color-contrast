@@ -31,18 +31,19 @@ def disp(x):
 
 
 def save(fig, name):
-    for ext in ("pdf", "png"):
+    for ext in ("pdf", "png", "eps"):
         fig.savefig(os.path.join(FIG, f"{name}.{ext}"), dpi=600,
                     bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
 
 
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 9.5, "axes.titlesize": 9.5,
-    "axes.labelsize": 9, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5,
-    "legend.fontsize": 8.5, "axes.spines.top": False, "axes.spines.right": False,
+    "font.family": ["Arial", "DejaVu Sans"], "font.size": 10.5, "axes.titlesize": 10,
+    "axes.labelsize": 10, "xtick.labelsize": 9.5, "ytick.labelsize": 9.5,
+    "legend.fontsize": 9.5, "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.linestyle": "--", "grid.linewidth": 0.5,
-    "grid.alpha": 0.25, "pdf.fonttype": 42, "ps.fonttype": 42,
+    "grid.alpha": 0.25, "pdf.fonttype": 42,
+    "axes.unicode_minus": False, "ps.fonttype": 42,
     "savefig.dpi": 600, "figure.dpi": 150,
 })
 
@@ -65,7 +66,7 @@ for r in t2:
     })
 
 # ---- fig 2
-fig = plt.figure(figsize=(7.16, 2.1), constrained_layout=True)
+fig = plt.figure(figsize=(4.803, 1.55), constrained_layout=True)
 gs = GridSpec(1, 3, figure=fig, width_ratios=[1.05, 1.35, 1.0])
 
 ax = fig.add_subplot(gs[0, 0])
@@ -77,10 +78,10 @@ for arch, color, marker, label in (("YOLOv5s", C_BLUE, "o", "YOLOv5s"),
     ax.errorbar(x, m, yerr=s, marker=marker, ms=3.2, lw=1.0, capsize=2,
                 color=color, label=label)
 ax.set_xticks(x); ax.set_xticklabels(CONDS)
-ax.set_ylabel("Test AP$_{50}$"); ax.set_ylim(0.42, 0.67)
+ax.set_ylabel("Test AP50"); ax.set_ylim(0.42, 0.67)
 ax.legend(frameon=False, loc="center left", bbox_to_anchor=(0.02, 0.545),
           bbox_transform=ax.transData)
-ax.set_title("(a) In-domain (mean $\\pm$ sd)", fontsize=9)
+ax.set_title("(a) In-domain (mean ± sd)", fontsize=9)
 
 sub = gs[0, 1].subgridspec(2, 1, hspace=0.45)
 for k, (arch, trs, title) in enumerate((
@@ -91,14 +92,14 @@ for k, (arch, trs, title) in enumerate((
                     for t in trs])
     axh = fig.add_subplot(sub[k])
     im = axh.imshow(mat, cmap="YlGnBu", vmin=0.15, vmax=0.65, aspect="auto")
-    axh.set_xticks(range(6)); axh.set_xticklabels(CONDS, fontsize=7)
+    axh.set_xticks(range(6)); axh.set_xticklabels(CONDS, fontsize=9.0)
     axh.set_yticks(range(len(trs)))
-    axh.set_yticklabels([disp(t) for t in trs], fontsize=7)
+    axh.set_yticklabels([disp(t) for t in trs], fontsize=9.0)
     axh.grid(False)
     for i in range(len(trs)):
         for j in range(6):
             v = mat[i, j]
-            axh.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=6.5,
+            axh.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=9.0,
                      color="#111111" if v < 0.40 else "white")
         if trs[i] in CONDS:
             jj = CONDS.index(trs[i])
@@ -106,7 +107,7 @@ for k, (arch, trs, title) in enumerate((
                                     ec=C_ORANGE, lw=1.2))
     axh.set_title(("(b) " if k == 0 else "") + title, fontsize=9)
 cb = fig.colorbar(im, ax=fig.axes[-2:], fraction=0.046, pad=0.02)
-cb.ax.tick_params(labelsize=7)
+cb.ax.tick_params(labelsize=9.0)
 
 ax = fig.add_subplot(gs[0, 2])
 pr = json.load(open(os.path.join(ROOT, "results", "audit",
@@ -122,12 +123,12 @@ ax.axhline(rrow["ret"], color=C_ORANGE, ls=":", lw=1.0)
 ax.set_xticks(range(6)); ax.set_xticklabels(CONDS)
 ax.set_ylim(0.60, 1.02); ax.set_ylabel("AUROC / retention")
 ax.text(0.98, srow["ret"] + 0.012, f"YOLO ret. {srow['ret']:.2f}",
-        color=C_BLUE, fontsize=7, ha="right", transform=ax.get_yaxis_transform())
+        color=C_BLUE, fontsize=9.0, ha="right", transform=ax.get_yaxis_transform())
 ax.text(0.98, rrow["ret"] + 0.012, f"RT ret. {rrow['ret']:.2f}",
-        color=C_ORANGE, fontsize=7, ha="right", transform=ax.get_yaxis_transform())
-ax.text(0.55, 0.40, "DINOv2 spread 0.075", color=C_GREEN, fontsize=6.5,
+        color=C_ORANGE, fontsize=9.0, ha="right", transform=ax.get_yaxis_transform())
+ax.text(0.55, 0.40, "DINOv2 spread 0.075", color=C_GREEN, fontsize=9.0,
         transform=ax.transAxes)
-ax.text(0.55, 0.85, "EndoViT spread 0.005", color=C_PURPLE, fontsize=6.5,
+ax.text(0.55, 0.85, "EndoViT spread 0.005", color=C_PURPLE, fontsize=9.0,
         transform=ax.transAxes)
 ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.02, 0.86))
 ax.set_title("(c) Cluster-isolated frozen probes", fontsize=9)
@@ -138,7 +139,7 @@ shutil.copy2(os.path.join(FIG, "fig2_decoupling.png"),
              os.path.join(FIG, "fig2_decoupling_overview.png"))
 
 # ---- fig 3
-fig = plt.figure(figsize=(7.16, 2.3), constrained_layout=True)
+fig = plt.figure(figsize=(4.803, 1.64), constrained_layout=True)
 gs = GridSpec(1, 2, figure=fig, width_ratios=[1.25, 1.0])
 
 pairs = [("S", "O"), ("H", "O"), ("O", "S"), ("O", "H"), ("S", "X"), ("H", "X"), ("H", "E")]
@@ -154,14 +155,14 @@ ax.bar(x - w / 2, bm, w, yerr=bs, capsize=2, color=C_GREY, label="Baseline")
 ax.bar(x + w / 2, am, w, yerr=asd, capsize=2, color=C_GREEN, label="Input Lab alignment")
 for i in range(len(pairs)):
     top = max(bm[i] + bs[i], am[i] + asd[i])
-    ax.text(i, top + 0.025, f"{am[i]-bm[i]:+.2f}", ha="center", fontsize=7,
+    ax.text(i, top + 0.025, f"{am[i]-bm[i]:+.2f}", ha="center", fontsize=9.0,
             color=C_ORANGE if am[i] < bm[i] else "#222222")
 ax.set_xticks(x)
-ax.set_xticklabels([f"{m}|{c}" for m, c in pairs], rotation=30, ha="right", fontsize=7.5)
-ax.set_ylabel("Test AP$_{50}$"); ax.set_ylim(0, 0.78)
+ax.set_xticklabels([f"{m}|{c}" for m, c in pairs], rotation=30, ha="right", fontsize=9.0)
+ax.set_ylabel("Test AP50"); ax.set_ylim(0, 0.88)
 ax.legend(frameon=False, loc="upper left")
 ax.set_title("(a) RT-DETR-L, four seeds", fontsize=9)
-ax.text(6, 0.70, "CLAHE boundary", ha="center", va="center", fontsize=7,
+ax.text(6, 0.70, "CLAHE boundary", ha="center", va="center", fontsize=9.0,
         color=C_ORANGE, bbox=dict(fc="white", ec=C_ORANGE, lw=0.6, pad=2))
 
 ax = fig.add_subplot(gs[0, 1])
@@ -173,24 +174,24 @@ for m in show:
 for r in (1.0, 0.8, 0.7):
     xx = np.linspace(0.44, 0.49, 50)
     ax.plot(xx, r * xx, ls="--", lw=0.8, color=C_GREY, alpha=0.7)
-    ax.text(0.486, r * 0.486 - 0.005, f"Ret={r:.2f}", fontsize=6.3, color=C_GREY,
+    ax.text(0.486, r * 0.486 - 0.005, f"Ret={r:.2f}", fontsize=9.0, color=C_GREY,
             ha="right", va="top")
 ax.scatter(xs, ys, s=40, color=C_BLUE, zorder=3)
 for x_, y_, l in zip(xs, ys, labs):
     if l in ("Manifold-Aug", "Manifold-Dyn"):
         continue
     ax.annotate(l, (x_, y_), textcoords="offset points",
-                xytext=(4, -9), fontsize=7)
+                xytext=(4, -9), fontsize=9.0)
 i = labs.index("Manifold-Aug")
 ax.annotate("Manifold-Aug\nRet.=1.00", (xs[i], ys[i]),
-            xytext=(-2, -30), textcoords="offset points", fontsize=6.4,
+            xytext=(-2, -30), textcoords="offset points", fontsize=9.0,
             ha="left", arrowprops=dict(arrowstyle="-", lw=0.6, color=C_GREY))
 j = labs.index("Manifold-Dyn")
 ax.annotate("Manifold-Dyn (Ret.=0.97)", (xs[j], ys[j]),
-            xytext=(-6, 14), textcoords="offset points", fontsize=6.4,
+            xytext=(-6, 14), textcoords="offset points", fontsize=9.0,
             ha="right", arrowprops=dict(arrowstyle="-", lw=0.6, color=C_GREY))
-ax.set_xlabel("Own in-domain AP$_{50}$")
-ax.set_ylabel("Off-diagonal mean AP$_{50}$")
+ax.set_xlabel("Own in-domain AP50")
+ax.set_ylabel("Off-diagonal mean AP50")
 ax.set_xlim(0.44, 0.49); ax.set_ylim(0.29, 0.49)
 ax.set_title("(b) In-domain vs cross-rendering", fontsize=9)
 save(fig, "fig3_remedies")
