@@ -5,7 +5,7 @@
 
 ## 1. Front matter
 
-- Abstract words: **225** (limit 250) - **PASS**
+- Abstract words: **226** (limit 250) - **PASS**
 - Keywords: **6** (Object detection; Domain shift; Test-time adaptation; Capsule endoscopy; Color calibration; Vision foundation models) - **PASS**
 - Keywords containing 'and'/'of': **0**
 - Abstract citations: **0**
@@ -36,7 +36,7 @@
 
 ## 4. Compilation and references
 
-- Pages: **18**
+- Pages: **17**
 - LaTeX errors: **0**
 - Undefined references/citations: **0**
 - `[?]` / `??` in PDF: **0**
@@ -50,14 +50,14 @@
 | Figure | Width (mm) | Height (mm) | Min font (pt) | Max font (pt) | Fonts |
 |---|---:|---:|---:|---:|---|
 | Figure_1 | 164.5 | 87.8 | 9.00 | 9.00 | Arial-BoldMT, ArialMT |
-| Figure_2 | 164.8 | 68.5 | 7.70 | 9.00 | ArialMT |
+| Figure_2 | 165.0 | 69.0 | 7.70 | 9.00 | ArialMT |
 | Figure_3 | 164.0 | 72.6 | 9.00 | 9.00 | ArialMT |
 | Figure_4 | 165.1 | 70.0 | 8.50 | 9.00 | ArialMT |
 | Figure_5 | 95.4 | 80.2 | 9.00 | 9.00 | ArialMT |
 | Figure_6 | 165.0 | 69.9 | 8.50 | 9.00 | ArialMT |
 
 - PDF figure captions: **6/6**
-- Figure pages: Figure 1->p.6, Figure 2->p.9, Figure 3->p.10, Figure 4->p.12, Figure 5->p.14, Figure 6->p.14
+- Figure pages: Figure 1->p.5, Figure 2->p.9, Figure 3->p.10, Figure 4->p.11, Figure 5->p.13, Figure 6->p.13
 - Table captions above tabular body: **6/6**
 - Separate table-note blocks after tabular body: **0**
 - Figure 1 caption includes the deterministic rendering/no-synthesis disclosure.
@@ -66,12 +66,12 @@
 
 - Rendered page images: 6
 - `page_checks/page_01.png`
-- `page_checks/page_06.png`
+- `page_checks/page_05.png`
 - `page_checks/page_09.png`
-- `page_checks/page_12.png`
-- `page_checks/page_14.png`
-- `page_checks/page_17.png`
-- Visual inspection: Page 1, Fig. 1 (p.6), Fig. 2 (p.9), and Fig. 4 (p.12) show 0 clipped labels and 0 overlapping text spans; Fig. 6 (p.14) shows 0 clipped labels; the Data availability URL is verified on p.17.
+- `page_checks/page_11.png`
+- `page_checks/page_13.png`
+- `page_checks/page_16.png`
+- Visual inspection: Page 1, Fig. 1 (p.5), Fig. 2 (p.9), and Fig. 4 (p.11) show 0 clipped labels and 0 overlapping text spans; Fig. 6 (p.13) shows 0 clipped labels; the Data availability URL is verified on p.16.
 
 ## 7. Author biographies
 
@@ -87,7 +87,7 @@
 - Competing interest: **PASS**
 - Funding: **PASS**
 - Generative AI: **PASS**
-- Data availability: **PASS** (GitHub URL ends with `wce-color-contrast`; p.17)
+- Data availability: **PASS** (GitHub URL ends with `wce-color-contrast`; p.16)
 - Acknowledgments: **PASS**
 - dataset marker: **PASS**
 - image disclosure: **PASS**

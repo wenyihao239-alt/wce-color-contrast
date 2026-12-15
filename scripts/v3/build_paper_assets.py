@@ -821,7 +821,7 @@ def tab_ibd(d):
 def save(fig, name):
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(FIG, f"{name}.{ext}"), dpi=600,
-                    bbox_inches="tight", pad_inches=0.14)
+                    bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
 
 

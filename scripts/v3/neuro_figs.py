@@ -176,7 +176,7 @@ def load_tables():
 
 
 def fig2(d, outdir, stats, rows):
-    fig = plt.figure(figsize=(6.29, 2.5), constrained_layout=True)
+    fig = plt.figure(figsize=(6.28, 2.5), constrained_layout=True)
     gs = GridSpec(1, 3, figure=fig, width_ratios=[0.90, 2.20, 0.90], wspace=0.12)
 
     ax = fig.add_subplot(gs[0, 0])
@@ -227,11 +227,11 @@ def fig2(d, outdir, stats, rows):
                 marker=marker, ms=3, color=color, lw=1.0, label=label)
     ax.set_xticks(range(6)); ax.set_xticklabels(CONDS)
     ax.set_ylim(0.80, 1.01); ax.set_ylabel("AUROC")
-    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.025),
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.48, 1.13),
               ncol=2, handlelength=1.0, columnspacing=0.7, borderaxespad=0.2,
               fontsize=8.5)
-    ax.set_title("(c) Frozen-probe AUROC", fontsize=8.8, pad=22)
-    save(fig, outdir, "Figure_2", pad=0.14)
+    ax.set_title("(c) Frozen-probe AUROC", fontsize=8.8, pad=24)
+    save(fig, outdir, "Figure_2", pad=0.15)
 
 
 def fig3(d, outdir, rows):
