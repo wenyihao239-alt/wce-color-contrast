@@ -5,7 +5,7 @@
 
 ## 1. Front matter
 
-- Abstract words: **226** (limit 250) - **PASS**
+- Abstract words: **229** (limit 250) - **PASS**
 - Keywords: **6** (Object detection; Domain shift; Test-time adaptation; Capsule endoscopy; Color calibration; Vision foundation models) - **PASS**
 - Keywords containing 'and'/'of': **0**
 - Abstract citations: **0**
@@ -13,11 +13,11 @@
 ## 2. Highlights
 
 - Count: **5** (required 5)
-- 80 chars - `Controlled WCE benchmark decouples rendering effects from detector domain shift.`
-- 75 chars - `In-domain renderings stay in seed noise; mismatch causes 57-67% AP50 drops.`
-- 76 chars - `Frozen EndoViT stays nearly invariant, isolating failure to detector layers.`
-- 76 chars - `Retraining-free Lab alignment recovers invertible shifts but fails on CLAHE.`
-- 75 chars - `Dynamic Manifold-Dyn recovers static AP loss and attains 0.453 off-diag AP.`
+- 80 chars - `Controlled WCE benchmark separates rendering effects from detector domain shift.`
+- 79 chars - `Tested renderings vary within seed noise; mismatch causes 57-67% AP50 collapse.`
+- 79 chars - `Frozen EndoViT stays nearly invariant (0.005 spread), isolating detector shift.`
+- 70 chars - `Lab quantile TTA beats feature-level TTA, recovering up to +0.25 AP50.`
+- 75 chars - `Manifold-Dyn beats HSV jitter by +0.11 off-diagonal AP50 at 0.97 retention.`
 - Maximum length: **80** (limit 85)
 
 ## 3. American English and LaTeX hygiene
