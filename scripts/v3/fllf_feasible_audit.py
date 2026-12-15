@@ -4,7 +4,7 @@ import os
 
 import numpy as np
 
-ROOT = r"E:\wce"
+ROOT = os.environ.get("WCE_ROOT", r"E:\wce")
 SRC = os.path.join(ROOT, "v3_out", "active_grid.csv")
 OUT = os.path.join(ROOT, "v3_out", "results", "audit", "feasible_sensitivity.csv")
 JS = os.path.join(ROOT, "v3_out", "results", "audit", "fllf_feasible.json")

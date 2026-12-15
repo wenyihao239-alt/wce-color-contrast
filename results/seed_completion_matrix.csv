@@ -1,0 +1,11 @@
+model,paper_name,O,S,L,X,H,E,own
+YOLOv5s_S,S,4,4,4,4,4,4,4
+YOLOv5s_H_v2,D-mild,4,4,4,4,4,4,4
+YOLOv5s_H_v2_active,D-FLLF,4,4,4,4,4,4,4
+YOLOv5s_H_v2_active-nomask,D-FLLF-nm,4,4,4,4,4,4,4
+YOLOv5s_HSV,HSV-Aug,3,4,3,3,3,3,4
+YOLOv5s_CalibManifold_Aug,Manifold-Aug,4,4,4,4,4,4,4
+YOLOv5s_ManifoldDyn,Manifold-Dyn,4,4,4,4,4,4,4
+RT-DETR-L_O,O,4,4,4,4,4,4,4
+RT-DETR-L_S,S,4,4,4,4,4,4,4
+RT-DETR-L_H,H,4,4,4,4,4,4,4

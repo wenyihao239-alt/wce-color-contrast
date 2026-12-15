@@ -58,7 +58,7 @@ def setup():
 def save(fig, figdir, name):
     for ext in ("pdf", "png", "eps"):
         fig.savefig(os.path.join(figdir, f"{name}.{ext}"), dpi=600,
-                    bbox_inches="tight", pad_inches=0.05)
+                    bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 

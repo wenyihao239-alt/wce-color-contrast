@@ -821,7 +821,7 @@ def tab_ibd(d):
 def save(fig, name):
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(FIG, f"{name}.{ext}"), dpi=600,
-                    bbox_inches="tight", pad_inches=0.02)
+                    bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 
@@ -901,7 +901,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-figs", action="store_true")
     ap.add_argument("--skip-tables", action="store_true")
+    ap.add_argument("--neurocomputing-export", action="store_true")
     args = ap.parse_args()
+
+    if args.neurocomputing_export:
+        import shutil
+        import neuro_figs
+        neuro_figs.main()
+        src_dir = os.path.join(OUT, "neurocomputing_submission", "latex_source")
+        dst_dir = os.path.join(OUT, "neurocomputing_submission", "upload_bundle")
+        os.makedirs(dst_dir, exist_ok=True)
+        for i in range(1, 7):
+            for ext in ("pdf", "png"):
+                src = os.path.join(src_dir, f"Figure_{i}.{ext}")
+                if os.path.exists(src):
+                    shutil.copy2(src, os.path.join(dst_dir, f"Figure_{i}.{ext}"))
+        print("neurocomputing export complete")
+        return
 
     import wce3  # noqa
     d = Data()

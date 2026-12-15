@@ -106,17 +106,28 @@ def box_masks(gts, size=576, grow=18, band=2):
     return er.astype(bool), ring.astype(bool)
 
 
-def prepare(split, n_les, n_norm, seed=0, scale=1.0):
+def prepare(split, n_les, n_norm, seed=0, scale=1.0, randomize=False):
     names = D.split_names("O", split)
     les_names, norm_names = [], []
-    for n in names:
-        g = D.labels_xyxy("O", split, n)
-        if len(g) and len(les_names) < n_les:
-            les_names.append(n)
-        elif len(g) == 0 and len(norm_names) < n_norm:
-            norm_names.append(n)
-        if len(les_names) >= n_les and len(norm_names) >= n_norm:
-            break
+    if randomize:
+        les_all, norm_all = [], []
+        for n in names:
+            g = D.labels_xyxy("O", split, n)
+            (les_all if len(g) else norm_all).append(n)
+        rng = np.random.default_rng(seed)
+        rng.shuffle(les_all)
+        rng.shuffle(norm_all)
+        les_names = les_all[:n_les]
+        norm_names = norm_all[:n_norm]
+    else:
+        for n in names:
+            g = D.labels_xyxy("O", split, n)
+            if len(g) and len(les_names) < n_les:
+                les_names.append(n)
+            elif len(g) == 0 and len(norm_names) < n_norm:
+                norm_names.append(n)
+            if len(les_names) >= n_les and len(norm_names) >= n_norm:
+                break
     M = np.array(json.load(open(paths.CCM))["M"])
     B = np.array(json.load(open(paths.CCM))["b"])
     items = []
