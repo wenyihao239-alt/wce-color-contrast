@@ -85,7 +85,7 @@ def fig1(d, outdir):
     labS = rgb_to_lab(ims["S"])
     de = {c: float(np.median(delta_e_2000(rgb_to_lab(ims[c]), labS))) for c in conds}
 
-    fig = plt.figure(figsize=(5.95, 3.0))
+    fig = plt.figure(figsize=(5.97, 3.0))
     left, right, gap = 0.03, 0.97, 0.012
     wcol = (right - left - 6 * gap) / 7
     top_y, top_h = 0.62, 0.27
@@ -154,7 +154,7 @@ def fig1(d, outdir):
              transform=axh.transAxes, ha="right", va="top", fontsize=9.0,
              bbox=dict(fc="white", ec="none", alpha=0.85))
     axh.set_title("(c) Lesion mask-occlusion distribution", fontsize=9.0, pad=4)
-    save(fig, outdir, "Figure_1", pad=0.16)
+    save(fig, outdir, "Figure_1", pad=0.14)
 
 
 def load_tables():
@@ -176,8 +176,8 @@ def load_tables():
 
 
 def fig2(d, outdir, stats, rows):
-    fig = plt.figure(figsize=(6.27, 2.5), constrained_layout=True)
-    gs = GridSpec(1, 3, figure=fig, width_ratios=[0.95, 2.00, 0.95], wspace=0.12)
+    fig = plt.figure(figsize=(6.29, 2.5), constrained_layout=True)
+    gs = GridSpec(1, 3, figure=fig, width_ratios=[0.90, 2.20, 0.90], wspace=0.12)
 
     ax = fig.add_subplot(gs[0, 0])
     x = np.arange(len(CONDS))
@@ -209,7 +209,7 @@ def fig2(d, outdir, stats, rows):
         for i in range(len(trs)):
             for j in range(6):
                 v = mat[i, j]
-                axh.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=8.5,
+                axh.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7.7,
                          color="#111111" if v < 0.40 else "white")
             if trs[i] in CONDS:
                 jj = CONDS.index(trs[i])
@@ -230,8 +230,8 @@ def fig2(d, outdir, stats, rows):
     ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.025),
               ncol=2, handlelength=1.0, columnspacing=0.7, borderaxespad=0.2,
               fontsize=8.5)
-    ax.set_title("(c) Frozen-probe AUROC", fontsize=9.0, pad=22)
-    save(fig, outdir, "Figure_2", pad=0.16)
+    ax.set_title("(c) Frozen-probe AUROC", fontsize=8.8, pad=22)
+    save(fig, outdir, "Figure_2", pad=0.14)
 
 
 def fig3(d, outdir, rows):
@@ -408,7 +408,7 @@ def fig6(d, outdir):
                Patch(facecolor=C_GREY, alpha=0.45, label="RT-DETR-L")]
     fig.legend(handles=handles, loc="upper center", ncol=2, frameon=False, fontsize=9.0,
                bbox_to_anchor=(0.5, 1.12))
-    save(fig, outdir, "Figure_6")
+    save(fig, outdir, "Figure_6", pad=0.14)
 
 
 def main():

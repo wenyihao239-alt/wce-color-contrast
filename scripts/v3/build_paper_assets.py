@@ -319,7 +319,7 @@ def fig_conditions(d):
 # ---------------------------------------------------------------- fig 2
 def fig_overview(d):
     fig = plt.figure(figsize=(7.16, 2.5), constrained_layout=True)
-    gs = GridSpec(1, 3, figure=fig, width_ratios=[1.05, 1.35, 1.0])
+    gs = GridSpec(1, 3, figure=fig, width_ratios=[1.0, 1.6, 1.0])
 
     ax = fig.add_subplot(gs[0, 0])
     yv = [d.yolo[c]["ap50"] for c in CONDS]
@@ -821,7 +821,7 @@ def tab_ibd(d):
 def save(fig, name):
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(FIG, f"{name}.{ext}"), dpi=600,
-                    bbox_inches="tight", pad_inches=0.12)
+                    bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 

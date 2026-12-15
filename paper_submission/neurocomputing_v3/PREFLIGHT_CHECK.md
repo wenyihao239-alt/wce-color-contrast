@@ -5,7 +5,7 @@
 
 ## 1. Front matter
 
-- Abstract words: **241** (limit 250) - **PASS**
+- Abstract words: **225** (limit 250) - **PASS**
 - Keywords: **6** (Object detection; Domain shift; Test-time adaptation; Capsule endoscopy; Color calibration; Vision foundation models) - **PASS**
 - Keywords containing 'and'/'of': **0**
 - Abstract citations: **0**
@@ -49,12 +49,12 @@
 
 | Figure | Width (mm) | Height (mm) | Min font (pt) | Max font (pt) | Fonts |
 |---|---:|---:|---:|---:|---|
-| Figure_1 | 165.0 | 88.8 | 9.00 | 9.00 | Arial-BoldMT, ArialMT |
-| Figure_2 | 165.2 | 69.5 | 8.50 | 9.00 | ArialMT |
+| Figure_1 | 164.5 | 87.8 | 9.00 | 9.00 | Arial-BoldMT, ArialMT |
+| Figure_2 | 164.8 | 68.5 | 7.70 | 9.00 | ArialMT |
 | Figure_3 | 164.0 | 72.6 | 9.00 | 9.00 | ArialMT |
 | Figure_4 | 165.1 | 70.0 | 8.50 | 9.00 | ArialMT |
 | Figure_5 | 95.4 | 80.2 | 9.00 | 9.00 | ArialMT |
-| Figure_6 | 164.0 | 68.9 | 9.00 | 9.00 | ArialMT |
+| Figure_6 | 165.0 | 69.9 | 8.50 | 9.00 | ArialMT |
 
 - PDF figure captions: **6/6**
 - Figure pages: Figure 1->p.6, Figure 2->p.9, Figure 3->p.10, Figure 4->p.12, Figure 5->p.14, Figure 6->p.14
@@ -70,8 +70,8 @@
 - `page_checks/page_09.png`
 - `page_checks/page_12.png`
 - `page_checks/page_14.png`
-- `page_checks/page_16.png`
-- Visual inspection: Page 1, Fig. 1 (p.6), Fig. 2 (p.9), and Fig. 4 (p.12) show 0 clipped labels and 0 overlapping text spans; Fig. 6 (p.14) shows 0 clipped labels; the Data availability URL is verified on p.16.
+- `page_checks/page_17.png`
+- Visual inspection: Page 1, Fig. 1 (p.6), Fig. 2 (p.9), and Fig. 4 (p.12) show 0 clipped labels and 0 overlapping text spans; Fig. 6 (p.14) shows 0 clipped labels; the Data availability URL is verified on p.17.
 
 ## 7. Author biographies
 
@@ -87,7 +87,7 @@
 - Competing interest: **PASS**
 - Funding: **PASS**
 - Generative AI: **PASS**
-- Data availability: **PASS** (GitHub URL ends with `wce-color-contrast`; p.16)
+- Data availability: **PASS** (GitHub URL ends with `wce-color-contrast`; p.17)
 - Acknowledgments: **PASS**
 - dataset marker: **PASS**
 - image disclosure: **PASS**
